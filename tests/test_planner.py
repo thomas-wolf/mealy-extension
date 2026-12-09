@@ -67,7 +67,7 @@ def test_unparsed_item_without_food_still_listed():
     n = need("Handvoll Kräuter", 10, qty=None, label=None, unparsed=True)
     p = plan_shopping([n], [Trip(D(9), "Aldi")], TODAY)
     line = p.trips[0].lines[0]
-    assert line.unparsed and line.label == "Sonstiges" and line.text() == "Handvoll Kräuter"
+    assert line.unparsed and line.label == "Obst/Gemüse/Salat" and line.text() == "Handvoll Kräuter"
 
 
 def test_order_lines_by_store_layout():

@@ -13,6 +13,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 
+from .categories import category_for
 from .shelf_life import shelf_life_days
 from .week import WEEKDAYS
 
@@ -98,7 +99,7 @@ def plan_shopping(needs: list[Need], trips: list[Trip], today: date, shelf_table
         key_day = trip.day if trip else None
         line = buckets[key_day].setdefault(
             (n.food.lower(), (n.unit or "").lower()),
-            Line(food=n.food, quantity=None, unit=n.unit, label=n.label or NO_LABEL, unparsed=n.unparsed),
+            Line(food=n.food, quantity=None, unit=n.unit, label=n.label or category_for(n.food), unparsed=n.unparsed),
         )
         if n.quantity:
             line.quantity = (line.quantity or 0) + n.quantity

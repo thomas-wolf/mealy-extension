@@ -1,0 +1,38 @@
+"""Reihenfolge der Abteilungen im Laden (Rundgang von vorn nach hinten).
+
+Edeka: von dir vorgegeben. Aldi: Entwurf nach dem neuen Aldi-Süd-Konzept (Obst/Gemüse und Frische am Eingang),
+in jeder Filiale anders, bitte nach dem ersten Einkauf anpassen (Override-Datei, siehe load_overrides()).
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from . import categories as c
+
+DEFAULT_LAYOUTS: dict[str, list[str]] = {
+    "Edeka": [c.OBST, c.EIER, c.GEWUERZE, c.NUESSE, c.OEL, c.FRUEHSTUECK, c.MUESLI, c.NUDELN, c.KONSERVEN, c.FRISCHE,
+              c.ASIA, c.TOAST, c.TK, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE],
+    "Aldi": [c.OBST, c.FRISCHE, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE, c.EIER, c.NUDELN, c.KONSERVEN, c.ASIA, c.OEL,
+             c.GEWUERZE, c.NUESSE, c.FRUEHSTUECK, c.MUESLI, c.TOAST, c.TK],
+}
+ALIASES = {"supermarkt": "Edeka"}  # im Speiseplan heißt der Laden "Supermarkt"
+
+
+def load_overrides(path: Path | str | None) -> dict[str, list[str]]:
+    if not path:
+        return {}
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return {str(k): [str(x) for x in v] for k, v in data.items()}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {}
+
+
+def layout_for(store: str, layouts: dict[str, list[str]] | None = None) -> list[str]:
+    layouts = layouts if layouts is not None else DEFAULT_LAYOUTS
+    name = ALIASES.get(store.lower(), store)
+    for key, order in layouts.items():
+        if key.lower() == name.lower():
+            return order
+    return []
