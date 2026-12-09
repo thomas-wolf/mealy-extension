@@ -81,3 +81,11 @@ def test_order_lines_by_store_layout():
 
 def test_fmt_qty():
     assert fmt_qty(150) == "150" and fmt_qty(0.5) == "0,5" and fmt_qty(0) == "" and fmt_qty(None) == ""
+
+
+def test_salt_and_pepper_always_skipped():
+    needs = [need("Salz", 10, qty=0, label="Gewürze"), need("Pfeffer", 10, qty=0, label="Gewürze"),
+             need("Pfeffer aus der Mühle", 10, qty=0, label="Gewürze"), need("Pfefferminze", 10), need("Salzkartoffeln", 10)]
+    p = plan_shopping(needs, [Trip(D(9), "Aldi")], TODAY)
+    assert {"Salz", "Pfeffer", "Pfeffer aus der Mühle"} <= set(p.skipped_on_hand)
+    assert [l.food for l in p.trips[0].lines] == ["Pfefferminze", "Salzkartoffeln"]  # Namensteile zählen nicht

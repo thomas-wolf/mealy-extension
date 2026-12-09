@@ -1,7 +1,7 @@
 """Einkaufsplanung: Zutaten der geplanten Gerichte den Einkaufstagen zuordnen (reine Logik, ohne Netzwerk).
 
 Regeln
-- Zutaten, die "immer vorhanden" sind (Mealie: onHand), kommen nicht auf die Liste.
+- Zutaten, die "immer vorhanden" sind (Mealie: onHand) oder zu STAPLES gehören (Salz, Pfeffer, Wasser), kommen nicht auf die Liste.
 - Jede Zutat wird dem letzten Einkaufstag zugeordnet, der am oder vor dem Kochtag liegt (frisch ist besser).
 - Ist die Haltbarkeit kürzer als der Abstand zwischen Einkauf und Kochen, bleibt die Zutat trotzdem auf der Liste,
   bekommt aber eine Warnung. Gibt es gar keinen Einkaufstag davor, steht sie unter "Ohne Einkaufstag".
@@ -17,6 +17,8 @@ from .shelf_life import shelf_life_days
 from .week import WEEKDAYS
 
 NO_LABEL = "Sonstiges"
+# Immer vorhanden, auch ohne Häkchen "verfügbar" in Mealie (nur ganze Wörter, in Kleinbuchstaben).
+STAPLES = {"salz", "pfeffer", "wasser"}
 
 
 @dataclass
@@ -71,6 +73,11 @@ def fmt_qty(q: float | None) -> str:
     return str(int(q)) if float(q).is_integer() else f"{q:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
+def is_staple(name: str) -> bool:
+    words = name.lower().replace(",", " ").replace("(", " ").replace(")", " ").split()
+    return bool(words) and all(w in STAPLES or w in {"und", "oder", "frisch", "gemahlen", "schwarz", "aus", "der", "mühle"} for w in words) and any(w in STAPLES for w in words)
+
+
 def _day(d: date) -> str:
     return f"{WEEKDAYS[d.weekday()]}, {d.day}.{d.month}."
 
@@ -82,7 +89,7 @@ def plan_shopping(needs: list[Need], trips: list[Trip], today: date, shelf_table
     warnings: list[str] = []
 
     for n in sorted(needs, key=lambda n: n.cook_date):
-        if n.on_hand:
+        if n.on_hand or is_staple(n.food):
             if n.food not in skipped:
                 skipped.append(n.food)
             continue
