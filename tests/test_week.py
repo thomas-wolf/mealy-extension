@@ -1,0 +1,81 @@
+from datetime import date
+
+from fastapi.testclient import TestClient
+
+from app import week
+from app.main import app
+
+TODAY = date(2026, 12, 9)  # Mittwoch
+
+
+def entry(d, kind="dinner", title=None, recipe=None, text=""):
+    e = {"date": d, "entryType": kind, "title": title or "", "text": text}
+    if recipe:
+        e["recipeId"], e["recipe"] = "r1", {"id": "r1", "name": recipe, "totalTime": "30 Min.", "image": "x"}
+    return e
+
+
+def test_monday_of():
+    assert week.monday_of(TODAY) == date(2026, 12, 7)
+    assert week.monday_of(date(2026, 12, 7)) == date(2026, 12, 7)
+    assert week.monday_of(date(2026, 12, 13)) == date(2026, 12, 7)
+
+
+def test_build_days_basic():
+    days = week.build_days(date(2026, 12, 7), 7, [entry("2026-12-09", recipe="Eintopf")], {"2026-12-10": "Aldi"}, TODAY)
+    assert [d.weekday for d in days][:3] == ["Montag", "Dienstag", "Mittwoch"]
+    assert days[2].is_today and not days[1].is_today
+    assert days[1].is_past and not days[3].is_past
+    assert days[2].meals[0].title == "Eintopf" and days[2].meals[0].has_image
+    assert days[3].shop == "Aldi" and days[0].shop is None
+    assert days[0].meals == []  # Tag ohne Kochen bleibt leer
+
+
+def test_meal_order_and_freitext():
+    es = [entry("2026-12-09", "dinner", title="Pizza"), entry("2026-12-09", "lunch", title="Brotzeit", text="Kochbuch S. 12")]
+    d = week.build_days(TODAY, 1, es, {}, TODAY)[0]
+    assert [m.kind_label for m in d.meals] == ["Mittag", "Abendessen"]
+    assert d.meals[0].title == "Brotzeit" and d.meals[0].note == "Kochbuch S. 12"
+
+
+def test_broken_entries_ignored():
+    es = [{"date": "kaputt"}, {"entryType": "dinner"}, entry("2026-12-09")]  # kein Titel, kein Text
+    assert week.build_days(TODAY, 1, es, {}, TODAY)[0].meals == []
+
+
+def test_month_boundary_label():
+    days = week.build_days(date(2026, 12, 28), 7, [], {}, TODAY)
+    assert week.range_label(days) == "28. Dez – 3. Jan"
+    days = week.build_days(date(2026, 12, 7), 7, [], {}, TODAY)
+    assert week.range_label(days) == "7.–13. Dez"
+
+
+def test_demo_page_renders():
+    c = TestClient(app)
+    r = c.get("/woche?demo=1&start=2026-12-07")
+    assert r.status_code == 200
+    assert "Speiseplan" in r.text and "Einkauf bei Aldi" in r.text
+    assert "Kein Kochen geplant" in r.text or "Heute bleibt die Küche kalt" in r.text
+
+
+def test_kiosk_has_no_controls_and_refreshes():
+    r = TestClient(app).get("/woche?demo=1&kiosk=1")
+    assert 'http-equiv="refresh"' in r.text and "Drucken" not in r.text
+
+
+def test_mealie_down_shows_message_not_crash(monkeypatch):
+    from app import main
+    from app.mealie import MealieError
+
+    async def boom(*a, **k):
+        raise MealieError("Mealie nicht erreichbar (ConnectError)")
+
+    monkeypatch.setattr(main.mealie, "mealplan", boom)
+    r = TestClient(app).get("/woche")
+    assert r.status_code == 200 and "Mealie nicht erreichbar" in r.text
+
+
+def test_demo_image_and_missing_image():
+    c = TestClient(app)
+    assert c.get("/img/demo-3").headers["content-type"].startswith("image/svg")
+    assert c.get("/img/demo-x").status_code == 404

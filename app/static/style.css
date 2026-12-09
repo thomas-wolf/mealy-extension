@@ -1,0 +1,102 @@
+/* Speiseplan – Wochenübersicht. Keine externen Schriften/Skripte: läuft auch offline am Kiosk-Display. */
+:root {
+  --paper: #f1f7f3;
+  --card: #ffffff;
+  --ink: #14301f;
+  --muted: #5a7263;
+  --line: #d3e2d8;
+  --accent: #d6336c;      /* Radieschen: heute */
+  --on-accent: #ffffff;
+  --yolk: #f5b800;        /* Eigelb: Einkaufstag */
+  --on-yolk: #3a2d00;
+  --radius: 1.1rem;
+  --font: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+}
+html.theme-dark { --paper:#0e1f16; --card:#16291f; --ink:#e9f4ec; --muted:#93ad9b; --line:#254232; --accent:#ff5c8a; --on-accent:#2b0613; }
+@media (prefers-color-scheme: dark) {
+  html.theme-auto { --paper:#0e1f16; --card:#16291f; --ink:#e9f4ec; --muted:#93ad9b; --line:#254232; --accent:#ff5c8a; --on-accent:#2b0613; }
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body { margin: 0; padding: 1.25rem 1.5rem 2rem; background: var(--paper); color: var(--ink); font-family: var(--font); line-height: 1.35; -webkit-font-smoothing: antialiased; }
+
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1.1rem; }
+h1 { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -.02em; }
+.range { font-weight: 500; color: var(--muted); margin-left: .5rem; font-variant-numeric: tabular-nums; }
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.controls a, .controls button { font: inherit; font-weight: 600; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; padding: .45rem 1rem; text-decoration: none; cursor: pointer; }
+.controls a:hover, .controls button:hover { border-color: var(--ink); }
+.controls a:focus-visible, .controls button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.notice { margin: 0 0 1rem; padding: .7rem 1rem; border-radius: .75rem; background: #fde7ec; color: #6b0f2a; font-weight: 600; }
+.notice.demo { background: #fff3c4; color: var(--on-yolk); }
+
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .85rem; align-items: stretch; }
+
+.day { display: flex; flex-direction: column; gap: .7rem; padding: 1rem 1rem 1.1rem; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.day-head { display: flex; flex-direction: column; gap: .1rem; padding-bottom: .55rem; border-bottom: 1.5px solid var(--line); }
+.wd { font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; }
+.wd-short { display: none; }
+.date { color: var(--muted); font-variant-numeric: tabular-nums; }
+.date b { color: var(--ink); font-size: 1.05em; }
+
+.day.today { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+.day.today .day-head { background: var(--accent); color: var(--on-accent); margin: -1rem -1rem 0; padding: .9rem 1rem .7rem; border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0; border-bottom: 0; }
+.day.today .date, .day.today .date b { color: var(--on-accent); }
+.day.past { opacity: .6; }
+
+.meal { display: flex; flex-direction: column; gap: .2rem; }
+.meal + .meal { padding-top: .7rem; border-top: 1.5px dashed var(--line); }
+.photo { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: calc(var(--radius) - .35rem); margin-bottom: .35rem; background: var(--line); }
+.kind { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.meal h2 { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; hyphens: manual; overflow-wrap: break-word; }
+.note, .time { margin: 0; color: var(--muted); font-size: .9rem; }
+.time { font-variant-numeric: tabular-nums; }
+
+.day.empty { border-style: dashed; background: transparent; }
+.free { margin: .2rem 0 0; color: var(--muted); font-style: italic; }
+
+.shop { margin: auto 0 0; display: inline-flex; align-items: center; gap: .5rem; align-self: flex-start; padding: .35rem .8rem .35rem .65rem; border-radius: 999px; background: var(--yolk); color: var(--on-yolk); font-weight: 700; font-size: .92rem; }
+.shop .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--on-yolk); }
+
+/* Schmale Bildschirme: ein Tag pro Zeile */
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); } }
+@media (max-width: 560px) { body { padding: 1rem; } h1 { font-size: 1.6rem; } .grid { grid-template-columns: 1fr; } }
+
+/* Kiosk: Display im Querformat, alles auf einen Blick, skaliert mit der Bildschirmbreite */
+html.kiosk { font-size: clamp(13px, 1.05vw, 30px); }
+html.kiosk body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; padding: 1.1rem 1.4rem 1.2rem; cursor: none; }
+html.kiosk .top { margin-bottom: .8rem; }
+html.kiosk h1 { font-size: 2.2rem; }
+html.kiosk .grid { flex: 1; min-height: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+html.kiosk .day { overflow: hidden; }
+html.kiosk .meal h2 { font-size: 1.3rem; }
+html.kiosk .note, html.kiosk .time { font-size: 1.05rem; }
+html.kiosk .photo { aspect-ratio: 4 / 3; }
+html.kiosk .grid.rows-2 .photo { display: none; }
+html.kiosk .grid.rows-2 .meal h2 { font-size: 1.1rem; }
+html.kiosk .grid.rows-2 .note, html.kiosk .grid.rows-2 .time { font-size: .9rem; }
+
+/* Druck: A4 quer, schwarz auf weiß, ohne Fotos, spart Tinte */
+@media print {
+  @page { size: A4 landscape; margin: 9mm; }
+  html, html.kiosk { font-size: 9.5pt; }
+  :root, html.theme-dark, html.theme-auto { --paper:#fff; --card:#fff; --ink:#000; --muted:#444; --line:#888; --accent:#000; --on-accent:#fff; --yolk:#fff; --on-yolk:#000; }
+  body, html.kiosk body { background: #fff; padding: 0; height: auto; overflow: visible; cursor: auto; }
+  .controls, .notice:not(.demo) { display: none; }
+  h1 { font-size: 20pt; }
+  .grid, html.kiosk .grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3mm; }
+  .grid.rows-1 .day { min-height: 150mm; }
+  .grid.rows-2 .day { min-height: 80mm; }
+  .day { break-inside: avoid; box-shadow: none; border: 1px solid #888; border-radius: 3mm; padding: 3mm; opacity: 1; }
+  .day.past { opacity: 1; }
+  .day.today { box-shadow: none; border: 1px solid #888; }
+  .day.today .day-head { background: none; color: #000; margin: 0; padding: 0 0 2mm; border-radius: 0; border-bottom: 1px solid #888; }
+  .day.today .date, .day.today .date b { color: #000; }
+  .photo { display: none !important; }
+  .wd { font-size: 12pt; }
+  .meal h2, html.kiosk .meal h2 { font-size: 11pt; }
+  .shop { border: 1.5px solid #000; background: none; color: #000; }
+  .shop .dot { background: none; border: 1.5px solid #000; }
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de" class="theme-{{ theme }}{% if kiosk %} kiosk{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speiseplan {{ label }}</title>
+  {% if kiosk %}<meta http-equiv="refresh" content="300">{% endif %}
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Speiseplan <span class="range">{{ label }}</span></h1>
+    {% if not kiosk %}
+    <nav class="controls" aria-label="Zeitraum">
+      <a href="{{ prev_url }}">Zurück</a>
+      <a href="{{ today_url }}">Heute</a>
+      <a href="{{ next_url }}">Weiter</a>
+      <a href="{{ toggle_days_url }}">{{ toggle_days_label }}</a>
+      <button type="button" onclick="window.print()">Drucken</button>
+    </nav>
+    {% endif %}
+  </header>
+
+  {% if error %}
+  <p class="notice" role="alert">{{ error }}. Der Plan kann gerade nicht geladen werden, die Seite versucht es automatisch erneut.</p>
+  {% if kiosk %}<script>setTimeout(() => location.reload(), 60000)</script>{% endif %}
+  {% endif %}
+  {% if demo %}<p class="notice demo">Beispieldaten – kein echter Speiseplan.</p>{% endif %}
+
+  <main class="grid rows-{{ weeks_rows }}">
+    {% for d in days %}
+    <article class="day{% if d.is_today %} today{% endif %}{% if d.is_past %} past{% endif %}{% if not d.meals %} empty{% endif %}"
+             aria-label="{{ d.weekday }}, {{ d.day }}. {{ d.month }}">
+      <header class="day-head">
+        <span class="wd"><span class="wd-long">{{ d.weekday }}</span><span class="wd-short">{{ d.weekday_short }}</span></span>
+        <span class="date"><b>{{ d.day }}</b> {{ d.month }}</span>
+      </header>
+
+      {% if d.meals %}
+        {% for m in d.meals %}
+        <section class="meal kind-{{ m.kind }}">
+          {% if bilder and m.recipe_id and (m.has_image or m.demo_image is not none) %}
+          <img class="photo" src="/img/{{ m.recipe_id }}" alt="" loading="lazy" onerror="this.remove()">
+          {% endif %}
+          {% if m.kind != 'dinner' or d.meals|length > 1 %}<p class="kind">{{ m.kind_label }}</p>{% endif %}
+          <h2>{{ m.title }}</h2>
+          {% if m.note %}<p class="note">{{ m.note }}</p>{% endif %}
+          {% if m.time %}<p class="time">{{ m.time }}</p>{% endif %}
+        </section>
+        {% endfor %}
+      {% else %}
+        <p class="free">{% if d.is_today %}Heute bleibt die Küche kalt.{% else %}Kein Kochen geplant{% endif %}</p>
+      {% endif %}
+
+      {% if d.shop %}<p class="shop"><span class="dot" aria-hidden="true"></span>Einkauf bei {{ d.shop }}</p>{% endif %}
+    </article>
+    {% endfor %}
+  </main>
+</body>
+</html>
