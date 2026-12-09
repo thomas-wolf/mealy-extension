@@ -1,8 +1,9 @@
 """Einkaufstage: feste Wochentage als Standard plus Ausnahmen für einzelne Daten.
 
 Datei (JSON), alles optional:
-  {"wochentage": {"Do": "Aldi", "So": "Supermarkt"},   # jede Woche
+  {"wochentage": {"Do": "Aldi", "Sa": "Supermarkt"},   # jede Woche
    "tage": {"2026-12-24": "Supermarkt", "2026-12-17": ""}}  # Ausnahme; "" = an diesem Tag kein Einkauf
+  Dazu "ohne_einkauf": ["2026-12-12"]  # Mahlzeiten dieses Tages kommen nicht auf die Einkaufsliste
 Ältere Form {"2026-12-10": "Aldi"} (nur Daten) wird weiter gelesen.
 """
 from __future__ import annotations
@@ -31,13 +32,14 @@ def load(path: Path | str) -> dict:
         if not isinstance(raw, dict):
             raise ValueError
     except (OSError, ValueError):
-        return {"wochentage": {}, "tage": {}}
+        return {"wochentage": {}, "tage": {}, "ohne_einkauf": []}
     wochentage = {k: str(v) for k, v in (raw.get("wochentage") or {}).items() if k in WD and v}
     tage = {k: str(v or "") for k, v in (raw.get("tage") or {}).items() if _is_date(k)}
     for k, v in raw.items():  # alte Form: Datum -> Laden
         if _is_date(k) and isinstance(v, str):
             tage.setdefault(k, v)
-    return {"wochentage": wochentage, "tage": tage}
+    ohne = sorted({k for k in (raw.get("ohne_einkauf") or []) if isinstance(k, str) and _is_date(k)})
+    return {"wochentage": wochentage, "tage": tage, "ohne_einkauf": ohne}
 
 
 def save(path: Path | str, data: dict) -> None:
@@ -83,3 +85,14 @@ def set_day(data: dict, d: date, store: str | None) -> None:
 
 def set_weekdays(data: dict, mapping: dict[str, str]) -> None:
     data["wochentage"] = {k: v for k, v in mapping.items() if k in WD and v}
+
+
+def skipped_days(data: dict) -> set[str]:
+    return set(data.get("ohne_einkauf", []))
+
+
+def set_skip(data: dict, d: date, skip: bool) -> None:
+    """Tag aus der Einkaufsplanung nehmen (skip=True) oder wieder aufnehmen."""
+    days = skipped_days(data)
+    (days.add if skip else days.discard)(d.isoformat())
+    data["ohne_einkauf"] = sorted(days)

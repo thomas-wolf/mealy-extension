@@ -143,3 +143,6 @@ html.kiosk .grid.rows-2 .note, html.kiosk .grid.rows-2 .time { font-size: .9rem;
 .export { margin-left: auto; display: flex; gap: .4rem; }
 .export button { font: inherit; font-size: .85rem; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: .6rem; padding: .2rem .6rem; cursor: pointer; }
 @media print { .export { display: none !important; } }
+
+.skipsel { display: flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .9rem; }
+@media print { .skipsel { display: none !important; } }

@@ -17,9 +17,9 @@ Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, ohne Fotos, e
 2. In `~/config/.env` eintragen: `MEALIE_TOKEN=...` (nicht ins Repo).
 3. `docker compose up -d --build speiseplan`
 4. Einkaufstage einstellen, zwei Wege (beide wirken zusammen):
-   - In der App unter `/woche`: je Tag ein Feld „Einkauf" für Ausnahmen, darunter „Feste Einkaufstage" für jede Woche (z. B. Do = Aldi, So = Supermarkt). Im Kiosk- und Druckmodus nicht sichtbar.
+   - In der App unter `/woche`: je Tag ein Feld „Einkauf" für Ausnahmen und ein Häkchen „Auf Einkaufsliste" (abwählen: Mahlzeiten dieses Tages kommen nicht auf die Liste, z. B. bei Gästen oder Reste-Tagen; in der Datei als `"ohne_einkauf": ["2026-12-12"]`), darunter „Feste Einkaufstage" für jede Woche (z. B. Do = Aldi, Sa = Supermarkt). Im Kiosk- und Druckmodus nicht sichtbar.
    - Oder direkt in `~/config/speiseplan-data/shopping.json`:
-     `{"wochentage": {"Do": "Aldi", "So": "Supermarkt"}, "tage": {"2026-12-24": "Supermarkt", "2026-12-17": ""}}`
+     `{"wochentage": {"Do": "Aldi", "Sa": "Supermarkt"}, "tage": {"2026-12-24": "Supermarkt", "2026-12-17": ""}}`
      (`tage` überschreibt den Wochentag, `""` = an diesem Tag kein Einkauf. Das alte Format `{"2026-12-10": "Aldi"}` wird weiter gelesen.)
 
 5. Keep-Export (optional, später): `KEEP_USER` (Google-Adresse) und `KEEP_MASTER_TOKEN` in `~/config/.env` eintragen, Container neu starten. Das Token nie in Chat oder Repo.

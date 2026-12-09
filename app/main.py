@@ -73,7 +73,8 @@ async def woche(request: Request, start: str | None = None, days: int = 7, kiosk
             entries = await mealie.mealplan(first, first + timedelta(days=days - 1))
         except MealieError as e:
             entries, error = [], str(e)
-    day_list = build_days(first, days, entries, shopping, today)
+    skip = set() if use_demo else schedule.skipped_days(schedule.load(SHOPPING_FILE))
+    day_list = build_days(first, days, entries, shopping, today, skip)
     nav = lambda d, n=days: f"/woche?start={d.isoformat()}&days={n}" + ("&demo=1" if use_demo else "")  # noqa: E731
     ctx = {
         "days": day_list,
@@ -137,8 +138,11 @@ async def compute_lists(first: date, days: int, use_demo: bool):
         except MealieError as e:
             error = str(e)
 
+    skip = set() if use_demo else schedule.skipped_days(schedule.load(SHOPPING_FILE))
     needs: list[pl.Need] = []
     for e in entries:
+        if str(e.get("date", ""))[:10] in skip:
+            continue  # Tag ist von der Einkaufsplanung ausgenommen
         recipe = e.get("recipe") or {}
         name = recipe.get("name")
         if not name:
@@ -261,12 +265,28 @@ async def set_einkauf(body: DayIn):
 
 @app.post("/api/wochentage")
 async def set_wochentage(body: WeekdaysIn):
-    """Feste Einkaufstage pro Wochentag, z. B. {"Do": "Aldi", "So": "Supermarkt"}."""
+    """Feste Einkaufstage pro Wochentag, z. B. {"Do": "Aldi", "Sa": "Supermarkt"}."""
     for k, v in body.wochentage.items():
         if k not in schedule.WD:
             raise HTTPException(422, f"Unbekannter Wochentag: {k}")
         _check_store(v)
     data = schedule.load(SHOPPING_FILE)
     schedule.set_weekdays(data, body.wochentage)
+    schedule.save(SHOPPING_FILE, data)
+    return {"ok": True}
+
+
+class SkipIn(BaseModel):
+    date: str
+    skip: bool
+
+
+@app.post("/api/ohne-einkauf")
+async def set_ohne_einkauf(body: SkipIn):
+    """Tag aus der Einkaufsliste nehmen (z. B. Gäste, Restaurant, Reste) oder wieder aufnehmen."""
+    if not _valid_date(body.date):
+        raise HTTPException(422, "Ungültiges Datum")
+    data = schedule.load(SHOPPING_FILE)
+    schedule.set_skip(data, date.fromisoformat(body.date), body.skip)
     schedule.save(SHOPPING_FILE, data)
     return {"ok": True}

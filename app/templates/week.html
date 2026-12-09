@@ -60,6 +60,7 @@
           {% for st in stores %}<option value="{{ st }}"{% if d.shop == st %} selected{% endif %}>{{ st }}</option>{% endfor %}
         </select>
       </label>
+      <label class="skipsel"><input type="checkbox" data-skip="{{ d.date.isoformat() }}"{% if not d.skip %} checked{% endif %}{% if demo %} disabled{% endif %}> Auf Einkaufsliste</label>
       {% endif %}
       {% if d.shop %}<p class="shop"><span class="dot" aria-hidden="true"></span>Einkauf bei {{ d.shop }}</p>{% endif %}
     </article>
@@ -88,6 +89,7 @@
       location.reload();
     }
     document.querySelectorAll("select[data-date]").forEach(s => s.addEventListener("change", () => post("/api/einkauf", {date: s.dataset.date, store: s.value})));
+    document.querySelectorAll("input[data-skip]").forEach(c => c.addEventListener("change", () => post("/api/ohne-einkauf", {date: c.dataset.skip, skip: !c.checked})));
     document.querySelectorAll("select[data-wd]").forEach(s => s.addEventListener("change", () => {
       const m = {}; document.querySelectorAll("select[data-wd]").forEach(x => { if (x.value) m[x.dataset.wd] = x.value; });
       post("/api/wochentage", {wochentage: m});

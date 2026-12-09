@@ -10,9 +10,9 @@ FR = date(2026, 12, 11)
 
 
 def test_weekday_default_and_exception():
-    data = {"wochentage": {"Do": "Aldi", "So": "Supermarkt"}, "tage": {"2026-12-17": ""}, }
+    data = {"wochentage": {"Do": "Aldi", "Sa": "Supermarkt"}, "tage": {"2026-12-17": ""}, }
     r = schedule.resolve(data, date(2026, 12, 7), 14)
-    assert r == {"2026-12-10": "Aldi", "2026-12-13": "Supermarkt", "2026-12-20": "Supermarkt"}  # 17.12. entfällt
+    assert r == {"2026-12-10": "Aldi", "2026-12-12": "Supermarkt", "2026-12-19": "Supermarkt"}  # 17.12. entfällt
 
 
 def test_legacy_format(tmp_path):
@@ -37,8 +37,8 @@ def test_set_day_removes_redundant_exception():
 def test_load_broken_file(tmp_path):
     p = tmp_path / "s.json"
     p.write_text("{kaputt")
-    assert schedule.load(p) == {"wochentage": {}, "tage": {}}
-    assert schedule.load(tmp_path / "gibtsnicht.json") == {"wochentage": {}, "tage": {}}
+    assert schedule.load(p) == {"wochentage": {}, "tage": {}, "ohne_einkauf": []}
+    assert schedule.load(tmp_path / "gibtsnicht.json") == {"wochentage": {}, "tage": {}, "ohne_einkauf": []}
 
 
 def test_api_roundtrip(tmp_path, monkeypatch):
@@ -51,10 +51,10 @@ def test_api_roundtrip(tmp_path, monkeypatch):
 
     monkeypatch.setattr(main.mealie, "mealplan", no_entries)
     c = TestClient(main.app)
-    assert c.post("/api/wochentage", json={"wochentage": {"Do": "Aldi", "So": "Supermarkt"}}).status_code == 200
+    assert c.post("/api/wochentage", json={"wochentage": {"Do": "Aldi", "Sa": "Supermarkt"}}).status_code == 200
     assert c.post("/api/einkauf", json={"date": "2026-12-17", "store": ""}).status_code == 200
     saved = json.loads(f.read_text())
-    assert saved["wochentage"] == {"Do": "Aldi", "So": "Supermarkt"} and saved["tage"] == {"2026-12-17": ""}
+    assert saved["wochentage"] == {"Do": "Aldi", "Sa": "Supermarkt"} and saved["tage"] == {"2026-12-17": ""}
     page = c.get("/woche?start=2026-12-07").text
     assert "Einkauf bei Aldi" in page and "Einkauf bei Supermarkt" in page
     assert page.count("Einkauf bei Aldi") == 1  # 17.12. wurde abgesagt, liegt aber außerhalb der Woche: nur der 10.12.
@@ -72,3 +72,49 @@ def test_api_validation(tmp_path, monkeypatch):
 def test_kiosk_and_print_have_no_editing_controls(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "SHOPPING_FILE", tmp_path / "s.json")
     assert "data-date" not in TestClient(main.app).get("/woche?demo=1&kiosk=1").text
+
+
+def test_skip_day_roundtrip_and_effect(tmp_path, monkeypatch):
+    f = tmp_path / "shopping.json"
+    monkeypatch.setattr(main, "SHOPPING_FILE", f)
+    c = TestClient(main.app)
+    assert c.post("/api/ohne-einkauf", json={"date": "2026-12-12", "skip": True}).status_code == 200
+    assert json.loads(f.read_text())["ohne_einkauf"] == ["2026-12-12"]
+    assert c.post("/api/ohne-einkauf", json={"date": "nix", "skip": True}).status_code == 422
+    assert c.post("/api/ohne-einkauf", json={"date": "2026-12-12", "skip": False}).status_code == 200
+    assert json.loads(f.read_text())["ohne_einkauf"] == []
+
+
+def test_skipped_meals_not_on_list(tmp_path, monkeypatch):
+    import asyncio
+    from app import demo
+    f = tmp_path / "shopping.json"
+    monkeypatch.setattr(main, "SHOPPING_FILE", f)
+    monkeypatch.setattr(main, "DATA_DIR", tmp_path)
+    first = date.today()
+    entries = [e for e in demo.demo_entries(first, 14) if e.get("recipe")]
+    names = {e["recipeId"]: e["recipe"]["name"] for e in entries}
+
+    async def plan(*a, **k):
+        return entries
+
+    async def recipe(slug):
+        return demo.demo_detail(names[slug])
+
+    monkeypatch.setattr(main.mealie, "mealplan", plan)
+    monkeypatch.setattr(main.mealie, "recipe", recipe)
+    data = schedule.load(f)
+    schedule.set_day(data, first, "Aldi")
+    schedule.save(f, data)
+
+    def total():
+        sections, *_ = asyncio.run(main.compute_lists(first, 14, False))
+        return sum(s["count"] for s in sections)
+
+    before = total()
+    assert before > 0
+    data = schedule.load(f)
+    for e in entries:
+        schedule.set_skip(data, date.fromisoformat(e["date"]), True)
+    schedule.save(f, data)
+    assert total() == 0

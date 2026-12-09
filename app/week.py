@@ -44,6 +44,7 @@ class Day:
     is_past: bool
     meals: list[Meal] = field(default_factory=list)
     shop: str | None = None
+    skip: bool = False  # Mahlzeiten dieses Tages nicht in die Einkaufsliste
 
 
 def monday_of(d: date) -> date:
@@ -78,7 +79,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
     )
 
 
-def build_days(start: date, count: int, entries: list[dict], shopping: dict[str, str], today: date) -> list[Day]:
+def build_days(start: date, count: int, entries: list[dict], shopping: dict[str, str], today: date, skip: set[str] | frozenset[str] = frozenset()) -> list[Day]:
     by_day: dict[date, list[Meal]] = {}
     for raw in entries:
         parsed = parse_entry(raw)
@@ -99,6 +100,7 @@ def build_days(start: date, count: int, entries: list[dict], shopping: dict[str,
                 is_past=d < today,
                 meals=meals,
                 shop=shopping.get(d.isoformat()),
+                skip=d.isoformat() in skip,
             )
         )
     return days
