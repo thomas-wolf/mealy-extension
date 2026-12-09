@@ -25,6 +25,7 @@ FISCH = "Fisch"
 MILCH = "Milch"
 MILCHPROD = "Milchprodukte"
 KAESE = "Käse"
+METZGER = "Beim Metzger"
 SONSTIGES = "Sonstiges"
 
 _GROUPS: dict[str, list[str]] = {
@@ -44,8 +45,9 @@ _GROUPS: dict[str, list[str]] = {
     NUDELN: ["nudel", "spaghetti", "penne", "pasta", "tagliatelle", "fusilli", "tomatensoße", "tomatensauce", "pesto"],
     KONSERVEN: ["gehackte tomaten", "passierte tomaten", "dose", "konserve", "kidneybohnen", "kichererbsen", "linsen", "reis",
                 "couscous", "bulgur", "thunfisch", "mais", "mehl", "zucker", "backpulver"],
-    FRISCHE: ["fleisch", "hack", "hähnchen", "hühnchen", "pute", "geflügel", "schnitzel", "wurst", "wiener", "schinken",
-              "aufschnitt", "speck", "bratwurst", "rind", "schwein"],
+    METZGER: ["fleisch", "hack", "hähnchen", "hühnchen", "pute", "geflügel", "schnitzel", "bratwurst", "rind", "schwein",
+              "gulasch", "braten", "steak", "kotelett", "speck", "lamm"],
+    FRISCHE: ["wurst", "wiener", "schinken", "aufschnitt", "salami"],
     ASIA: ["sojasoße", "sojasauce", "kokosmilch", "reisnudeln", "sesam", "currypaste", "sambal", "oliven", "tofu", "miso"],
     TOAST: ["toast", "brot", "brötchen", "tortilla", "wrap"],
     TK: ["tk", "tiefkühl", "tiefgefroren", "pizza", "eis"],

@@ -1,6 +1,6 @@
 """Reihenfolge der Abteilungen im Laden (Rundgang von vorn nach hinten).
 
-Edeka: von dir vorgegeben. Aldi: Entwurf nach dem neuen Aldi-Süd-Konzept (Obst/Gemüse und Frische am Eingang),
+Fleisch kaufen sie meist beim Metzger: eigener Block "Beim Metzger" ganz oben. Edeka: von dir vorgegeben. Aldi: Entwurf nach dem neuen Aldi-Süd-Konzept (Obst/Gemüse und Frische am Eingang),
 in jeder Filiale anders, bitte nach dem ersten Einkauf anpassen (Override-Datei, siehe load_overrides()).
 """
 from __future__ import annotations
@@ -11,9 +11,9 @@ from pathlib import Path
 from . import categories as c
 
 DEFAULT_LAYOUTS: dict[str, list[str]] = {
-    "Edeka": [c.OBST, c.EIER, c.GEWUERZE, c.NUESSE, c.OEL, c.FRUEHSTUECK, c.MUESLI, c.NUDELN, c.KONSERVEN, c.FRISCHE,
+    "Edeka": [c.METZGER, c.OBST, c.EIER, c.GEWUERZE, c.NUESSE, c.OEL, c.FRUEHSTUECK, c.MUESLI, c.NUDELN, c.KONSERVEN, c.FRISCHE,
               c.ASIA, c.TOAST, c.TK, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE],
-    "Aldi": [c.OBST, c.FRISCHE, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE, c.EIER, c.NUDELN, c.KONSERVEN, c.ASIA, c.OEL,
+    "Aldi": [c.METZGER, c.OBST, c.FRISCHE, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE, c.EIER, c.NUDELN, c.KONSERVEN, c.ASIA, c.OEL,
              c.GEWUERZE, c.NUESSE, c.FRUEHSTUECK, c.MUESLI, c.TOAST, c.TK],
 }
 ALIASES = {"supermarkt": "Edeka"}  # im Speiseplan heißt der Laden "Supermarkt"
