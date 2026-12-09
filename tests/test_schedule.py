@@ -56,7 +56,7 @@ def test_api_roundtrip(tmp_path, monkeypatch):
     saved = json.loads(f.read_text())
     assert saved["wochentage"] == {"Do": "Aldi", "Sa": "Supermarkt"} and saved["tage"] == {"2026-12-17": ""}
     page = c.get("/woche?start=2026-12-07").text
-    assert "Einkauf bei Aldi" in page and "Einkauf bei Supermarkt" in page
+    assert "Einkauf bei Aldi" in page and "Einkauf im Supermarkt" in page
     assert page.count("Einkauf bei Aldi") == 1  # 17.12. wurde abgesagt, liegt aber außerhalb der Woche: nur der 10.12.
 
 

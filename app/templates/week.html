@@ -62,7 +62,7 @@
       </label>
       <label class="skipsel"><input type="checkbox" data-skip="{{ d.date.isoformat() }}"{% if not d.skip %} checked{% endif %}{% if demo %} disabled{% endif %}> Auf Einkaufsliste</label>
       {% endif %}
-      {% if d.shop %}<p class="shop"><span class="dot" aria-hidden="true"></span>Einkauf bei {{ d.shop }}</p>{% endif %}
+      {% if d.shop %}<p class="shop"><span class="dot" aria-hidden="true"></span>Einkauf {{ 'im Supermarkt' if d.shop == 'Supermarkt' else 'bei ' ~ d.shop }}</p>{% endif %}
     </article>
     {% endfor %}
   </main>
