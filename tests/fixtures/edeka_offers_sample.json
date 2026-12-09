@@ -1,0 +1,8 @@
+{"_hinweis": "ERFUNDENE Beispielform, nicht die echte Antwort von Edeka", "docs": [
+ {"titel": "Bio Speisemöhren", "preis": 1.49, "uvp": 1.99, "basicPrice": "1 kg = 1,49", "gueltig_bis": "2026-12-12"},
+ {"titel": "Gut Ponholz Hackfleisch gemischt", "preis": "3,99 €", "gueltig_bis": "2026-12-12"},
+ {"titel": "Milchschnitte", "preis": 2.49},
+ {"titel": "Landliebe Joghurt", "preis": 0.69},
+ {"titel": "Buttermilch Orange", "preis": 0.99},
+ {"titel": "Herzstücke Erdbeeren", "preis": 2.49}
+]}
