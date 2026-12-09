@@ -10,7 +10,7 @@ Wochenübersicht aus dem Mealie-Wochenplan: Kiosk-Display und Druckansicht. Läu
 | `…&demo=1` | Beispieldaten ohne Mealie |
 | `http://raspi:8090/einkauf` | Einkaufslisten pro Einkaufstag und Laden (14 Tage ab heute), nach Rundgang sortiert, mit Haltbarkeits-Warnungen |
 
-Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, ohne Fotos, eine Seite pro 7 Tage).
+Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, mit kleinen Fotos, wo es eins gibt, eine Seite pro 7 Tage).
 
 ## Einrichtung
 1. In Mealie unter Benutzerprofil → API-Token einen Token anlegen.
