@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-EDEKA_URL = "https://www.edeka.de/eh/service/eh/offers"
+EDEKA_URL = "https://www.edeka.de/eh/service/eh/offers/"  # mit Schrägstrich: ohne leitet Edeka per 301 dorthin um
 CACHE_HOURS = 12
 RAW_HEAD = 4000
 
@@ -99,7 +99,7 @@ async def fetch_edeka(market_id: str, limit: int = 999) -> tuple[list[Offer], st
     try:
         async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
             r = await c.get(EDEKA_URL, params={"limit": limit, "marketId": market_id},
-                            headers={"Accept": "application/json", "User-Agent": "Mozilla/5.0 (Speiseplan privat)"})
+                            headers={"Accept": "application/json, */*;q=0.8", "Accept-Language": "de-DE,de;q=0.9", "User-Agent": "speiseplan/1.0 (privater Hausgebrauch)"})
     except httpx.HTTPError as e:
         raise OffersError(f"Edeka nicht erreichbar ({e.__class__.__name__})") from e
     if r.status_code != 200:
