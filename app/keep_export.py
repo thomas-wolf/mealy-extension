@@ -28,13 +28,16 @@ def note_title(section: dict) -> str:
 
 def items(section: dict) -> list[str]:
     """Positionen in Laden-Reihenfolge (Abteilungen stehen schon sortiert in den Gruppen)."""
-    return [line.text() for _, lines in section["groups"] for line in lines]
+    return [line.text() for _, lines in section["groups"] for line in lines if not line.have]
 
 
 def as_text(section: dict) -> str:
     """Zum Kopieren: Titel, dann je Abteilung eine Überschrift und die Positionen."""
     out = [note_title(section)]
     for label, lines in section["groups"]:
+        lines = [l for l in lines if not l.have]  # "Hab ich schon" steht nicht auf dem Zettel
+        if not lines:
+            continue
         out.append("")
         out.append(label)
         out += [f"- {l.text()}" for l in lines]

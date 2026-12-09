@@ -17,7 +17,7 @@ from . import demo
 from .mealie import Mealie, MealieError
 from . import planner as pl
 from . import schedule
-from . import categories, keep_export, shelf_life, shopping, stores
+from . import categories, have, keep_export, shelf_life, shopping, stores
 from .week import build_days, monday_of, range_label
 
 BASE = Path(__file__).parent
@@ -172,6 +172,13 @@ async def compute_lists(first: date, days: int, use_demo: bool):
             else:
                 groups.append((line.label, [line]))
         sections.append({"trip": tl.trip, "groups": groups, "count": len(lines)})
+    got = {} if use_demo else have.load(DATA_DIR / "vorhanden.json")
+    for sec in sections:
+        if sec["trip"]:
+            foods = got.get(sec["trip"].day.isoformat(), set())
+            for _, lines in sec["groups"]:
+                for line in lines:
+                    line.have = have.key(line.food) in foods
     return sections, plan, error, trips
 
 
@@ -289,4 +296,22 @@ async def set_ohne_einkauf(body: SkipIn):
     data = schedule.load(SHOPPING_FILE)
     schedule.set_skip(data, date.fromisoformat(body.date), body.skip)
     schedule.save(SHOPPING_FILE, data)
+    return {"ok": True}
+
+
+class HaveIn(BaseModel):
+    date: str
+    food: str
+    have: bool
+
+
+@app.post("/api/vorhanden")
+async def set_vorhanden(body: HaveIn):
+    """Position an einem Einkaufstag als "Hab ich schon" abhaken oder wieder öffnen."""
+    if not _valid_date(body.date) or not body.food.strip():
+        raise HTTPException(422, "Ungültige Angaben")
+    path = DATA_DIR / "vorhanden.json"
+    data = have.load(path)
+    have.set_have(data, body.date, body.food, body.have)
+    schedule.save(path, have.to_json(data, date.today()))
     return {"ok": True}

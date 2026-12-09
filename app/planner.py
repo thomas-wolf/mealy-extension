@@ -50,6 +50,7 @@ class Line:
     recipes: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     unparsed: bool = False
+    have: bool = False  # "Hab ich schon": in der Einkaufsansicht abgehakt
 
     def text(self) -> str:
         q = fmt_qty(self.quantity)

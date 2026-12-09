@@ -24,6 +24,9 @@ Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, ohne Fotos, e
 
 5. Keep-Export (optional, später): `KEEP_USER` (Google-Adresse) und `KEEP_MASTER_TOKEN` in `~/config/.env` eintragen, Container neu starten. Das Token nie in Chat oder Repo.
 
+## Hab ich schon
+Auf `/einkauf` hakst du eine Position mit dem Kästchen ab: „Hab ich schon“. Sie wird durchgestrichen, bleibt auf allen Geräten abgehakt (gespeichert in `speiseplan-data/vorhanden.json`, alte Tage räumt die App nach 7 Tagen weg) und fehlt beim Kopieren und beim Export nach Keep. Nochmal anklicken nimmt den Haken zurück.
+
 ## Einkaufsliste weitergeben
 - **Text kopieren** (an jedem Einkaufstag auf `/einkauf`, geht immer): Liste in Laden-Reihenfolge mit Abteilungs-Überschriften zum Einfügen oder Teilen. Auch direkt: `/einkauf/text?date=2026-12-10`.
 - **Nach Keep**: legt pro Einkaufstag eine Checkliste „Einkauf Donnerstag 10.12. Aldi“ an, Positionen in Laden-Reihenfolge. Ein erneuter Export gleicht dieselbe Liste an: schon abgehakte Positionen bleiben abgehakt, nicht mehr nötige verschwinden. Der Knopf erscheint nur, wenn Keep eingerichtet ist.

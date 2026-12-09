@@ -52,8 +52,9 @@
         <h3>{{ label }}</h3>
         <ul>
           {% for l in lines %}
-          <li class="{% if l.warnings %}flag{% endif %}">
-            <span class="box" aria-hidden="true"></span>
+          <li class="{% if l.warnings %}flag{% endif %}{% if l.have %} have{% endif %}">
+            <button type="button" class="box" role="checkbox" aria-checked="{{ 'true' if l.have else 'false' }}"
+                    aria-label="Hab ich schon: {{ l.food }}"{% if s.trip and not demo %} data-day="{{ s.trip.day.isoformat() }}" data-food="{{ l.food }}"{% else %} disabled{% endif %}></button>
             <span class="what">{{ l.text() }}</span>
             <span class="for">{{ l.recipes | join(", ") }}</span>
           </li>
@@ -68,6 +69,14 @@
   {% if skipped %}<p class="skipped">Immer vorhanden, nicht auf der Liste: {{ skipped | join(", ") }}</p>{% endif %}
   <script>
     const q = "start={{ start.isoformat() }}&days={{ days }}{% if demo %}&demo=1{% endif %}";
+    document.querySelectorAll("button.box[data-day]").forEach(b => b.addEventListener("click", async () => {
+      const have = b.getAttribute("aria-checked") !== "true";
+      const r = await fetch("/api/vorhanden", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({date: b.dataset.day, food: b.dataset.food, have})});
+      if (!r.ok) { alert("Speichern fehlgeschlagen (" + r.status + ")"); return; }
+      b.setAttribute("aria-checked", have);
+      b.closest("li").classList.toggle("have", have);
+    }));
     document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
       const r = await fetch("/einkauf/text?date=" + b.dataset.copy + "&" + q);
       if (!r.ok) { alert("Liste konnte nicht geladen werden (" + r.status + ")"); return; }
