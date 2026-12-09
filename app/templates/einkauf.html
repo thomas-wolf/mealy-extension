@@ -11,6 +11,7 @@
     <h1>Einkauf <span class="range">{{ days }} Tage ab {{ start.day }}. {{ months[start.month - 1] }}</span></h1>
     <nav class="controls" aria-label="Seiten">
       <a href="/woche{% if demo %}?demo=1{% endif %}">Wochenplan</a>
+      <a href="/angebote{% if demo %}?demo=1{% endif %}">Angebote</a>
       <button type="button" onclick="window.print()">Drucken</button>
     </nav>
   </header>

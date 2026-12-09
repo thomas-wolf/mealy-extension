@@ -24,6 +24,13 @@ Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, mit kleinen F
 
 5. Keep-Export (optional, später): `KEEP_USER` (Google-Adresse) und `KEEP_MASTER_TOKEN` in `~/config/.env` eintragen, Container neu starten. Das Token nie in Chat oder Repo.
 
+## Angebote und Rezeptvorschläge (Edeka)
+- `/angebote`: die Wochenangebote deines Edeka-Markts (`EDEKA_MARKET_ID`), mit Markierung der Zutaten, die auf deiner Einkaufsliste stehen. Einmal alle 12 Stunden abgerufen und in `speiseplan-data/angebote.json` zwischengespeichert; „Neu laden“ erzwingt einen Abruf. Schlägt der Abruf fehl, bleiben die alten Angebote mit Hinweis stehen.
+- `/vorschlaege`: deine eigenen Mealie-Rezepte, geordnet nach der Zahl der Zutaten im Angebot (ohne Rezepte, die schon im Plan stehen). Nur eigene Rezepte, also nichts „aus freier Wildbahn“.
+- **Ungeprüft:** Die Edeka-Schnittstelle (`edeka.de/eh/service/eh/offers`) ist inoffiziell und wurde nur gegen eine erfundene Beispielantwort getestet (`tests/fixtures`). Findet die Seite keine Angebote, zeigt `/angebote/roh` den Anfang der echten Antwort, dann passe ich den Parser an.
+- Die Zuordnung Zutat ↔ Angebot arbeitet mit Wortstämmen (`app/matching.py`): „Möhren“ trifft „Bio Speisemöhren“, „Milchschnitte“ nicht für „Milch“, aber „Buttermilch“ für „Milch“. Das ist eine Vermutung, keine Garantie.
+- Optional: `MEALIE_PUBLIC_URL` (z. B. `https://raspi:9925`) macht aus den Rezeptnamen Links nach Mealie.
+
 ## Hab ich schon
 Auf `/einkauf` hakst du eine Position mit dem Kästchen ab: „Hab ich schon“. Sie wird durchgestrichen, bleibt auf allen Geräten abgehakt (gespeichert in `speiseplan-data/vorhanden.json`, alte Tage räumt die App nach 7 Tagen weg) und fehlt beim Kopieren und beim Export nach Keep. Nochmal anklicken nimmt den Haken zurück.
 

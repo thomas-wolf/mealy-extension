@@ -13,6 +13,7 @@
     {% if not kiosk %}
     <nav class="controls" aria-label="Zeitraum">
       <a href="/einkauf{% if demo %}?demo=1{% endif %}">Einkauf</a>
+      <a href="/angebote{% if demo %}?demo=1{% endif %}">Angebote</a>
       <a href="{{ prev_url }}">Zurück</a>
       <a href="{{ today_url }}">Heute</a>
       <a href="{{ next_url }}">Weiter</a>

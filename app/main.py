@@ -1,6 +1,7 @@
 """Speiseplan-Dienst: Wochenübersicht (Kiosk + Druck) auf Basis des Mealie-Wochenplans."""
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from datetime import date, timedelta
@@ -17,13 +18,15 @@ from . import demo
 from .mealie import Mealie, MealieError
 from . import planner as pl
 from . import schedule
-from . import categories, have, keep_export, shelf_life, shopping, stores
+from . import categories, have, keep_export, matching, offers as offers_mod, suggest, shelf_life, shopping, stores
 from .week import build_days, monday_of, range_label
 
 BASE = Path(__file__).parent
 MEALIE_URL = os.getenv("MEALIE_URL", "http://mealie:9000")
 MEALIE_TOKEN = os.getenv("MEALIE_TOKEN", "")
 FORCE_DEMO = os.getenv("DEMO", "") == "1"
+MEALIE_PUBLIC_URL = os.getenv("MEALIE_PUBLIC_URL", "").rstrip("/")  # z. B. https://raspi:9925, für Links zu Rezepten
+EDEKA_MARKET_ID = os.getenv("EDEKA_MARKET_ID", "")
 SHOPPING_FILE = Path(os.getenv("SHOPPING_FILE", "/data/shopping.json"))
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))  # optionale Überschreibungen: haltbarkeit.json, abteilungen.json, laeden.json
 
@@ -315,3 +318,94 @@ async def set_vorhanden(body: HaveIn):
     have.set_have(data, body.date, body.food, body.have)
     schedule.save(path, have.to_json(data, date.today()))
     return {"ok": True}
+
+
+async def _offers_or_error(use_demo: bool, force: bool = False):
+    """(Angebote, Hinweistext, Daten) – ohne Markt-ID oder bei Fehler leere Liste plus Hinweis."""
+    if use_demo:
+        return demo.demo_offers(), None, {}
+    if not EDEKA_MARKET_ID:
+        return [], "EDEKA_MARKET_ID ist nicht gesetzt (in ~/config/.env eintragen).", {}
+    try:
+        data = await offers_mod.get_offers(EDEKA_MARKET_ID, DATA_DIR / "angebote.json", fetch=offers_mod.fetch_edeka, force=force)
+    except offers_mod.OffersError as e:
+        return [], str(e), {}
+    note = "Angebote evtl. veraltet (Abruf fehlgeschlagen)." if data.get("stale") else None
+    return data["offers"], note, data
+
+
+@app.get("/angebote", response_class=HTMLResponse)
+async def angebote(request: Request, refresh: int = 0, days: int = 14):
+    use_demo = FORCE_DEMO or request.query_params.get("demo") == "1"
+    offers, notice, data = await _offers_or_error(use_demo, force=bool(refresh))
+    first = date.today()
+    sections, _, error, _ = await compute_lists(first, max(1, min(days, 28)), use_demo)
+    planned = []  # Zutaten auf dem Einkaufszettel, die im Angebot sind
+    for sec in sections:
+        for _, lines in sec["groups"]:
+            for line in lines:
+                o = suggest.best_offer(line.food, offers)
+                if o and not line.have:
+                    planned.append({"line": line, "offer": o, "trip": sec["trip"]})
+    matched = {p["offer"].title for p in planned}
+    from .week import WEEKDAYS, MONTHS
+    ctx = {"planned": planned, "offers": sorted(offers, key=lambda o: (o.title not in matched, o.title.lower())), "matched": matched,
+           "notice": notice or error, "demo": use_demo, "days": days, "fetched": data.get("fetched"),
+           "weekdays": WEEKDAYS, "months": MONTHS, "market": EDEKA_MARKET_ID}
+    return templates.TemplateResponse(request, "angebote.html", ctx)
+
+
+@app.get("/angebote/roh", response_class=Response)
+async def angebote_roh():
+    """Anfang der echten Edeka-Antwort zur Fehlersuche (wenn die Seite keine Angebote findet)."""
+    if not EDEKA_MARKET_ID:
+        raise HTTPException(503, "EDEKA_MARKET_ID ist nicht gesetzt")
+    try:
+        _, raw = await offers_mod.fetch_edeka(EDEKA_MARKET_ID, limit=5)
+    except offers_mod.OffersError as e:
+        # Format unbekannt: trotzdem den Rohtext zeigen, falls zwischengespeichert
+        try:
+            raw = json.loads((DATA_DIR / "angebote.json").read_text(encoding="utf-8")).get("raw", "")
+        except (OSError, ValueError):
+            raise HTTPException(502, str(e))
+    return Response(raw, media_type="text/plain; charset=utf-8")
+
+
+@app.get("/vorschlaege", response_class=HTMLResponse)
+async def vorschlaege(request: Request, days: int = 14):
+    """Eigene Mealie-Rezepte, sortiert nach Zutaten im Angebot (ohne schon geplante)."""
+    use_demo = FORCE_DEMO or request.query_params.get("demo") == "1"
+    offers, notice, _ = await _offers_or_error(use_demo)
+    items: list[suggest.Suggestion] = []
+    error = None
+    if offers:
+        today = date.today()
+        try:
+            if use_demo:
+                names = [n for n in demo._ING]
+                summaries = [{"name": n, "slug": n, "rating": None} for n in names]
+                planned = set()
+            else:
+                summaries = await mealie.recipes()
+                planned = {(e.get("recipe") or {}).get("slug") for e in await mealie.mealplan(today, today + timedelta(days=days - 1))}
+            sem = asyncio.Semaphore(5)
+
+            async def one(sm):
+                if sm.get("slug") in planned:
+                    return None
+                async with sem:
+                    detail = demo.demo_detail(sm["name"]) if use_demo else await mealie.recipe(sm["slug"])
+                return suggest.score_recipe(sm["name"], sm["slug"], sm.get("rating"), detail, offers)
+
+            results = await asyncio.gather(*(one(s) for s in summaries), return_exceptions=True)
+            for r in results:
+                if isinstance(r, MealieError):
+                    error = error or str(r)
+                elif isinstance(r, Exception):
+                    raise r
+                elif r:
+                    items.append(r)
+        except MealieError as e:
+            error = str(e)
+    ctx = {"items": suggest.rank(items), "notice": notice or error, "demo": use_demo, "mealie_url": MEALIE_PUBLIC_URL}
+    return templates.TemplateResponse(request, "vorschlaege.html", ctx)

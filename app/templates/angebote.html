@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de" class="theme-auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Angebote</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="einkauf angebote">
+  <header class="top">
+    <h1>Angebote <span class="range">Edeka{% if market %} · Markt {{ market }}{% endif %}</span></h1>
+    <nav class="controls" aria-label="Seiten">
+      <a href="/woche{% if demo %}?demo=1{% endif %}">Wochenplan</a>
+      <a href="/einkauf{% if demo %}?demo=1{% endif %}">Einkauf</a>
+      <a href="/vorschlaege{% if demo %}?demo=1{% endif %}">Rezeptvorschläge</a>
+      {% if not demo %}<a href="/angebote?refresh=1">Neu laden</a>{% endif %}
+    </nav>
+  </header>
+
+  {% if notice %}<p class="notice" role="alert">{{ notice }}</p>{% endif %}
+  {% if demo %}<p class="notice demo">Beispieldaten – keine echten Angebote.</p>{% endif %}
+
+  <main class="trips">
+    <article class="trip">
+      <header><h2>Auf deiner Liste</h2><span class="count">{{ planned|length }} im Angebot</span></header>
+      {% if planned %}
+      <ul class="offerlist">
+        {% for p in planned %}
+        <li>
+          <span class="what">{{ p.line.text() }}</span>
+          <span class="for">{{ p.offer.title }}{% if p.trip %} · Einkauf {{ weekdays[p.trip.day.weekday()] }} {{ 'im Supermarkt' if p.trip.store == 'Supermarkt' else 'bei ' ~ p.trip.store }}{% endif %}</span>
+          <span class="price">{% if p.offer.price is not none %}{{ '%.2f'|format(p.offer.price)|replace('.', ',') }} €{% endif %}{% if p.offer.was %} <s>{{ '%.2f'|format(p.offer.was)|replace('.', ',') }}</s>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="hint">Treffer sind Vermutungen über Wortstämme. Bei Edeka einkaufen lohnt sich nur, wenn der Einkauf ohnehin dort liegt.</p>
+      {% else %}
+      <p class="free">Nichts von deiner Liste ist diese Woche im Angebot.</p>
+      {% endif %}
+    </article>
+
+    <article class="trip">
+      <header><h2>Alle Angebote</h2><span class="count">{{ offers|length }}</span></header>
+      <ul class="offerlist">
+        {% for o in offers %}
+        <li class="{% if o.title in matched %}hit{% endif %}">
+          <span class="what">{{ o.title }}</span>
+          <span class="for">{{ o.unit_price or '' }}</span>
+          <span class="price">{% if o.price is not none %}{{ '%.2f'|format(o.price)|replace('.', ',') }} €{% endif %}{% if o.was %} <s>{{ '%.2f'|format(o.was)|replace('.', ',') }}</s>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </article>
+  </main>
+</body>
+</html>
