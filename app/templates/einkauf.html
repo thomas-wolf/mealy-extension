@@ -26,7 +26,7 @@
   {% endif %}
 
   {% if no_trips %}
-  <p class="notice">Keine Einkaufstage im Zeitraum eingetragen. Trage sie in <code>speiseplan-data/shopping.json</code> ein, zum Beispiel <code>{"2026-12-10": "Aldi"}</code>.</p>
+  <p class="notice">Keine Einkaufstage im Zeitraum eingetragen. Lege sie in der <a href="/woche">Wochenansicht</a> fest.</p>
   {% endif %}
 
   <main class="trips">
@@ -40,6 +40,12 @@
         <h2>Ohne Einkaufstag</h2>
         {% endif %}
         <span class="count">{{ s.count }} Positionen</span>
+        {% if s.trip and s.count %}
+        <span class="export">
+          <button type="button" data-copy="{{ s.trip.day.isoformat() }}">Text kopieren</button>
+          {% if keep_enabled and not demo %}<button type="button" data-keep="{{ s.trip.day.isoformat() }}">Nach Keep</button>{% endif %}
+        </span>
+        {% endif %}
       </header>
       {% for label, lines in s.groups %}
       <section class="aisle">
@@ -60,5 +66,23 @@
   </main>
 
   {% if skipped %}<p class="skipped">Immer vorhanden, nicht auf der Liste: {{ skipped | join(", ") }}</p>{% endif %}
+  <script>
+    const q = "start={{ start.isoformat() }}&days={{ days }}{% if demo %}&demo=1{% endif %}";
+    document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+      const r = await fetch("/einkauf/text?date=" + b.dataset.copy + "&" + q);
+      if (!r.ok) { alert("Liste konnte nicht geladen werden (" + r.status + ")"); return; }
+      const t = await r.text();
+      try { await navigator.clipboard.writeText(t); b.textContent = "Kopiert"; }
+      catch (e) { window.prompt("Text zum Kopieren:", t); }
+    }));
+    document.querySelectorAll("[data-keep]").forEach(b => b.addEventListener("click", async () => {
+      b.disabled = true; b.textContent = "Sende …";
+      const r = await fetch("/api/keep", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({date: b.dataset.keep, start: "{{ start.isoformat() }}", days: {{ days }}})});
+      b.disabled = false;
+      if (r.ok) { const j = await r.json(); b.textContent = (j.created ? "Angelegt" : "Aktualisiert") + " (" + j.count + ")"; }
+      else { b.textContent = "Nach Keep"; alert("Keep-Export fehlgeschlagen. Nimm „Text kopieren“.\n" + ((await r.json().catch(() => ({}))).detail || r.status)); }
+    }));
+  </script>
 </body>
 </html>

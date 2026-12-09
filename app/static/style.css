@@ -138,3 +138,8 @@ html.kiosk .grid.rows-2 .note, html.kiosk .grid.rows-2 .time { font-size: .9rem;
 .wd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .6rem; }
 .wd-grid label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-weight: 600; }
 @media print { .shopsel, .fixed { display: none !important; } }
+
+/* Export-Knöpfe an den Einkaufstagen (nicht im Druck) */
+.export { margin-left: auto; display: flex; gap: .4rem; }
+.export button { font: inherit; font-size: .85rem; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: .6rem; padding: .2rem .6rem; cursor: pointer; }
+@media print { .export { display: none !important; } }

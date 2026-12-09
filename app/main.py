@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -16,7 +17,7 @@ from . import demo
 from .mealie import Mealie, MealieError
 from . import planner as pl
 from . import schedule
-from . import categories, shelf_life, shopping, stores
+from . import categories, keep_export, shelf_life, shopping, stores
 from .week import build_days, monday_of, range_label
 
 BASE = Path(__file__).parent
@@ -120,13 +121,10 @@ def _tables():
     return shelf, cats, layouts
 
 
-@app.get("/einkauf", response_class=HTMLResponse)
-async def einkauf(request: Request, start: str | None = None, days: int = 14):
+async def compute_lists(first: date, days: int, use_demo: bool):
+    """Plan für den Zeitraum: (Abschnitte je Einkaufstag, Plan, Fehlertext, Einkaufstage)."""
     today = date.today()
-    first = parse_date(start, today)
-    days = max(1, min(days, 28))
     end = first + timedelta(days=days - 1)
-    use_demo = FORCE_DEMO or request.query_params.get("demo") == "1"
     error = None
     shelf, cats, layouts = _tables()
     entries: list[dict] = []
@@ -156,10 +154,8 @@ async def einkauf(request: Request, start: str | None = None, days: int = 14):
         needs += shopping.needs_from_recipe(d, name, detail)
 
     trips = [pl.Trip(date.fromisoformat(k), v) for k, v in shop.items() if _valid_date(k) and first <= date.fromisoformat(k) <= end]
-    # Der Planer rechnet mit "heute" als frühestem Einkaufstag, Einkäufe vor dem Startdatum bleiben außen vor.
-    categories_for = lambda name: categories.category_for(name, cats)  # noqa: E731
     for n in needs:
-        n.label = n.label or categories_for(n.food)
+        n.label = n.label or categories.category_for(n.food, cats)
     plan = pl.plan_shopping(needs, trips, max(today, first), shelf)
     sections = []
     for tl in plan.trips:
@@ -172,11 +168,61 @@ async def einkauf(request: Request, start: str | None = None, days: int = 14):
             else:
                 groups.append((line.label, [line]))
         sections.append({"trip": tl.trip, "groups": groups, "count": len(lines)})
+    return sections, plan, error, trips
+
+
+@app.get("/einkauf", response_class=HTMLResponse)
+async def einkauf(request: Request, start: str | None = None, days: int = 14):
+    first = parse_date(start, date.today())
+    days = max(1, min(days, 28))
+    use_demo = FORCE_DEMO or request.query_params.get("demo") == "1"
+    sections, plan, error, trips = await compute_lists(first, days, use_demo)
     from .week import WEEKDAYS, MONTHS
     ctx = {"sections": sections, "warnings": plan.warnings, "skipped": plan.skipped_on_hand, "error": error, "demo": use_demo,
            "weekdays": WEEKDAYS, "months": MONTHS, "start": first, "days": days,
-           "no_trips": not trips}
+           "no_trips": not trips, "keep_enabled": keep_export.configured()}
     return templates.TemplateResponse(request, "einkauf.html", ctx)
+
+
+async def _section_for(day: str, start: str | None, days: int, use_demo: bool) -> dict:
+    if not _valid_date(day):
+        raise HTTPException(422, "Ungültiges Datum")
+    d = date.fromisoformat(day)
+    first = parse_date(start, min(date.today(), d))
+    sections, _, error, _ = await compute_lists(first, max(1, min(days, 28)), use_demo)
+    for s in sections:
+        if s["trip"] and s["trip"].day == d:
+            return s
+    if error:
+        raise HTTPException(502, error)
+    raise HTTPException(404, "Kein Einkaufstag an diesem Datum")
+
+
+@app.get("/einkauf/text", response_class=Response)
+async def einkauf_text(request: Request, date: str, start: str | None = None, days: int = 14):
+    """Einkaufsliste eines Einkaufstags als Text (zum Kopieren/Teilen), in Laden-Reihenfolge."""
+    use_demo = FORCE_DEMO or request.query_params.get("demo") == "1"
+    s = await _section_for(date, start, days, use_demo)
+    return Response(keep_export.as_text(s), media_type="text/plain; charset=utf-8")
+
+
+class KeepIn(BaseModel):
+    date: str
+    start: str | None = None
+    days: int = 14
+
+
+@app.post("/api/keep")
+async def export_keep(body: KeepIn):
+    """Liste eines Einkaufstags als Checkliste nach Google Keep schreiben."""
+    if not keep_export.configured():
+        raise HTTPException(503, "Keep ist nicht eingerichtet (KEEP_USER / KEEP_MASTER_TOKEN)")
+    s = await _section_for(body.date, body.start, body.days, FORCE_DEMO)
+    try:
+        result = await run_in_threadpool(keep_export.export, s)
+    except keep_export.KeepError as e:
+        raise HTTPException(502, str(e))
+    return result
 
 
 def _valid_date(s: str) -> bool:

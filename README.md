@@ -22,6 +22,13 @@ Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, ohne Fotos, e
      `{"wochentage": {"Do": "Aldi", "So": "Supermarkt"}, "tage": {"2026-12-24": "Supermarkt", "2026-12-17": ""}}`
      (`tage` überschreibt den Wochentag, `""` = an diesem Tag kein Einkauf. Das alte Format `{"2026-12-10": "Aldi"}` wird weiter gelesen.)
 
+5. Keep-Export (optional, später): `KEEP_USER` (Google-Adresse) und `KEEP_MASTER_TOKEN` in `~/config/.env` eintragen, Container neu starten. Das Token nie in Chat oder Repo.
+
+## Einkaufsliste weitergeben
+- **Text kopieren** (an jedem Einkaufstag auf `/einkauf`, geht immer): Liste in Laden-Reihenfolge mit Abteilungs-Überschriften zum Einfügen oder Teilen. Auch direkt: `/einkauf/text?date=2026-12-10`.
+- **Nach Keep**: legt pro Einkaufstag eine Checkliste „Einkauf Donnerstag 10.12. Aldi“ an, Positionen in Laden-Reihenfolge. Ein erneuter Export gleicht dieselbe Liste an: schon abgehakte Positionen bleiben abgehakt, nicht mehr nötige verschwinden. Der Knopf erscheint nur, wenn Keep eingerichtet ist.
+- Keep nutzt die inoffizielle Bibliothek `gkeepapi` und kann bei Google-Änderungen ausfallen. Dann bleibt „Text kopieren“.
+
 ## Entwicklung
 ```bash
 cd speiseplan && python -m venv .venv && .venv/bin/pip install -r requirements.txt
