@@ -41,7 +41,7 @@
         {% for m in d.meals %}
         <section class="meal kind-{{ m.kind }}">
           {% if bilder and m.recipe_id and (m.has_image or m.demo_image is not none) %}
-          <img class="photo" src="/img/{{ m.recipe_id }}" alt="" loading="lazy" onerror="this.remove()">
+          <img class="photo" src="/img/{{ m.recipe_id }}" alt="" onerror="this.remove()">
           {% endif %}
           {% if m.kind != 'dinner' or d.meals|length > 1 %}<p class="kind">{{ m.kind_label }}</p>{% endif %}
           <h2>{{ m.title }}</h2>

@@ -78,7 +78,7 @@ html.kiosk .grid.rows-2 .photo { display: none; }
 html.kiosk .grid.rows-2 .meal h2 { font-size: 1.1rem; }
 html.kiosk .grid.rows-2 .note, html.kiosk .grid.rows-2 .time { font-size: .9rem; }
 
-/* Druck: A4 quer, schwarz auf weiß, ohne Fotos, spart Tinte */
+/* Druck: A4 quer, schwarz auf weiß, mit kleinen Fotos (für die Kinder) */
 @media print {
   @page { size: A4 landscape; margin: 9mm; }
   html, html.kiosk { font-size: 9.5pt; }
@@ -94,7 +94,8 @@ html.kiosk .grid.rows-2 .note, html.kiosk .grid.rows-2 .time { font-size: .9rem;
   .day.today { box-shadow: none; border: 1px solid #888; }
   .day.today .day-head { background: none; color: #000; margin: 0; padding: 0 0 2mm; border-radius: 0; border-bottom: 1px solid #888; }
   .day.today .date, .day.today .date b { color: #000; }
-  .photo { display: none !important; }
+  .photo { display: block !important; width: 100%; height: 30mm; aspect-ratio: auto; object-fit: cover; border-radius: 2mm; margin-bottom: 1.5mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .grid.rows-2 .photo, html.kiosk .grid.rows-2 .photo { height: 17mm; }
   .wd { font-size: 12pt; }
   .meal h2, html.kiosk .meal h2 { font-size: 11pt; }
   .shop { border: 1.5px solid #000; background: none; color: #000; }
