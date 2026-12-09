@@ -28,6 +28,7 @@ class Meal:
     note: str = ""
     time: str = ""
     recipe_id: str | None = None
+    slug: str | None = None  # für den Link nach Mealie
     has_image: bool = False
     demo_image: int | None = None
     _order: int = 0
@@ -73,6 +74,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         note=note if title else "",
         time=time,
         recipe_id=str(rid) if rid else None,
+        slug=(recipe.get("slug") or None) if rid else None,
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),
         _order=order,

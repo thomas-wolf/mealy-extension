@@ -22,7 +22,7 @@
     {% for s in items %}
     <article class="trip">
       <header>
-        <h2>{% if mealie_url and not demo %}<a href="{{ mealie_url }}/g/home/r/{{ s.slug }}">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}</h2>
+        <h2>{% if mealie_url and not demo %}<a href="{{ mealie_url }}{{ recipe_path.replace('{slug}', s.slug) }}" target="_blank" rel="noopener">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}</h2>
         <span class="store">{{ s.hits|length }} von {{ s.total }}</span>
       </header>
       <ul class="offerlist">

@@ -179,3 +179,10 @@ html.kiosk .grid.rows-2 .note, html.kiosk .grid.rows-2 .time { font-size: .9rem;
 .offerlist li.hit .what::before { content: "● "; color: var(--yolk); }
 .angebote .hint { color: var(--muted); font-size: .85rem; margin: .6rem 0 0; }
 .angebote .trip h2 a { color: inherit; }
+
+/* Rezeptlink (Bild, Name) -> Mealie */
+a.rlink { color: inherit; text-decoration: none; display: block; }
+h2 a.rlink { display: inline; }
+h2 a.rlink:hover { text-decoration: underline; text-underline-offset: .15em; }
+a.rlink:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: .3rem; }
+@media print { a.rlink { text-decoration: none; } }

@@ -42,10 +42,12 @@
         {% for m in d.meals %}
         <section class="meal kind-{{ m.kind }}">
           {% if bilder and m.recipe_id and (m.has_image or m.demo_image is not none) %}
+          {% if recipe_base and m.slug %}<a class="rlink" href="{{ recipe_base.replace('{slug}', m.slug) }}" target="_blank" rel="noopener" aria-label="{{ m.title }} in Mealie öffnen">{% endif %}
           <img class="photo" src="/img/{{ m.recipe_id }}" alt="" onerror="this.remove()">
+          {% if recipe_base and m.slug %}</a>{% endif %}
           {% endif %}
           {% if m.kind != 'dinner' or d.meals|length > 1 %}<p class="kind">{{ m.kind_label }}</p>{% endif %}
-          <h2>{{ m.title }}</h2>
+          <h2>{% if recipe_base and m.slug %}<a class="rlink" href="{{ recipe_base.replace('{slug}', m.slug) }}" target="_blank" rel="noopener" title="Rezept in Mealie öffnen">{{ m.title }}</a>{% else %}{{ m.title }}{% endif %}</h2>
           {% if m.note %}<p class="note">{{ m.note }}</p>{% endif %}
           {% if m.time %}<p class="time">{{ m.time }}</p>{% endif %}
         </section>
@@ -106,8 +108,9 @@
       dm.showModal();
     }
     document.querySelectorAll(".day.editable").forEach(el => {
-      el.addEventListener("click", () => openDay(el));
-      el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDay(el); } });
+      // Rezeptlinks (Bild, Name) öffnen Mealie in neuem Tab; alles andere in der Kachel öffnet das Einkaufsmenü
+      el.addEventListener("click", e => { if (!e.target.closest("a")) openDay(el); });
+      el.addEventListener("keydown", e => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDay(el); } });
     });
     dm.addEventListener("click", e => { if (e.target === dm) dm.close("cancel"); });  // Klick daneben schließt
     dm.addEventListener("close", async () => {

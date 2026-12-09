@@ -25,6 +25,7 @@ BASE = Path(__file__).parent
 MEALIE_URL = os.getenv("MEALIE_URL", "http://mealie:9000")
 MEALIE_TOKEN = os.getenv("MEALIE_TOKEN", "")
 FORCE_DEMO = os.getenv("DEMO", "") == "1"
+MEALIE_RECIPE_PATH = os.getenv("MEALIE_RECIPE_PATH", "/g/home/r/{slug}")  # Pfad eines Rezepts in der Mealie-Oberfläche
 MEALIE_PUBLIC_URL = os.getenv("MEALIE_PUBLIC_URL", "").rstrip("/")  # z. B. https://raspi:9925, für Links zu Rezepten
 EDEKA_MARKET_ID = os.getenv("EDEKA_MARKET_ID", "")
 SHOPPING_FILE = Path(os.getenv("SHOPPING_FILE", "/data/shopping.json"))
@@ -87,6 +88,7 @@ async def woche(request: Request, start: str | None = None, days: int = 7, kiosk
         "error": error,
         "demo": use_demo,
         "bilder": bool(bilder),
+        "recipe_base": "" if (kiosk or use_demo or not MEALIE_PUBLIC_URL) else MEALIE_PUBLIC_URL + MEALIE_RECIPE_PATH,
         "prev_url": nav(first - timedelta(days=days)),
         "next_url": nav(first + timedelta(days=days)),
         "today_url": nav(default_start if not kiosk else today),
@@ -407,5 +409,5 @@ async def vorschlaege(request: Request, days: int = 14):
                     items.append(r)
         except MealieError as e:
             error = str(e)
-    ctx = {"items": suggest.rank(items), "notice": notice or error, "demo": use_demo, "mealie_url": MEALIE_PUBLIC_URL}
+    ctx = {"items": suggest.rank(items), "notice": notice or error, "demo": use_demo, "mealie_url": MEALIE_PUBLIC_URL, "recipe_path": MEALIE_RECIPE_PATH}
     return templates.TemplateResponse(request, "vorschlaege.html", ctx)

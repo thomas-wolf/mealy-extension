@@ -133,3 +133,23 @@ def test_days_open_menu_when_editable(tmp_path, monkeypatch):
     page = c.get("/woche?start=2026-12-07").text
     assert page.count('class="day editable') == 7 and 'id="daymenu"' in page
     assert 'class="day editable' not in c.get("/woche?start=2026-12-07&kiosk=1").text
+
+
+def test_recipe_links_and_menu_distinguished(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "SHOPPING_FILE", tmp_path / "s.json")
+    monkeypatch.setattr(main, "MEALIE_PUBLIC_URL", "https://raspi:9925")
+    entries = [{"date": "2026-12-08", "entryType": "dinner", "recipeId": "r1",
+                "recipe": {"id": "r1", "name": "Schinkennudeln", "slug": "schinkennudeln", "image": "x"}}]
+
+    async def plan(*a, **k):
+        return entries
+
+    monkeypatch.setattr(main.mealie, "mealplan", plan)
+    c = TestClient(main.app)
+    page = c.get("/woche?start=2026-12-07").text
+    assert page.count('href="https://raspi:9925/g/home/r/schinkennudeln"') == 2  # Bild und Name
+    assert 'target="_blank"' in page and 'rel="noopener"' in page
+    assert 'e.target.closest("a")' in page  # Linkklick öffnet nicht das Einkaufsmenü
+    assert "raspi:9925" not in c.get("/woche?start=2026-12-07&kiosk=1").text  # Kiosk: keine Links
+    monkeypatch.setattr(main, "MEALIE_PUBLIC_URL", "")
+    assert "/g/home/r/" not in c.get("/woche?start=2026-12-07").text  # ohne URL keine Links

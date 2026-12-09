@@ -29,7 +29,7 @@ Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, mit kleinen F
 - `/vorschlaege`: deine eigenen Mealie-Rezepte, geordnet nach der Zahl der Zutaten im Angebot (ohne Rezepte, die schon im Plan stehen). Nur eigene Rezepte, also nichts „aus freier Wildbahn“.
 - **Ungeprüft:** Die Edeka-Schnittstelle (`edeka.de/eh/service/eh/offers`) ist inoffiziell und wurde nur gegen eine erfundene Beispielantwort getestet (`tests/fixtures`). Findet die Seite keine Angebote, zeigt `/angebote/roh` den Anfang der echten Antwort, dann passe ich den Parser an.
 - Die Zuordnung Zutat ↔ Angebot arbeitet mit Wortstämmen (`app/matching.py`): „Möhren“ trifft „Bio Speisemöhren“, „Milchschnitte“ nicht für „Milch“, aber „Buttermilch“ für „Milch“. Das ist eine Vermutung, keine Garantie.
-- Optional: `MEALIE_PUBLIC_URL` (z. B. `https://raspi:9925`) macht aus den Rezeptnamen Links nach Mealie.
+- `MEALIE_PUBLIC_URL` (z. B. `https://raspi:9925`) macht Rezeptnamen und Bilder zu Links nach Mealie: in der Wochenansicht (neuer Tab, nicht im Kiosk) und bei den Vorschlägen. Der Pfad ist `MEALIE_RECIPE_PATH`, Standard `/g/home/r/{slug}` (Gruppenname `home`; heißt deine Mealie-Gruppe anders, hier anpassen).
 
 ## Hab ich schon
 Auf `/einkauf` hakst du eine Position mit dem Kästchen ab: „Hab ich schon“. Sie wird durchgestrichen, bleibt auf allen Geräten abgehakt (gespeichert in `speiseplan-data/vorhanden.json`, alte Tage räumt die App nach 7 Tagen weg) und fehlt beim Kopieren und beim Export nach Keep. Nochmal anklicken nimmt den Haken zurück.
