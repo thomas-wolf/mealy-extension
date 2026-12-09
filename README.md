@@ -16,8 +16,11 @@ Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, ohne Fotos, e
 1. In Mealie unter Benutzerprofil → API-Token einen Token anlegen.
 2. In `~/config/.env` eintragen: `MEALIE_TOKEN=...` (nicht ins Repo).
 3. `docker compose up -d --build speiseplan`
-4. Einkaufstage (optional) in `~/config/speiseplan-data/shopping.json`:
-   `{"2026-12-10": "Aldi", "2026-12-14": "Supermarkt"}`
+4. Einkaufstage einstellen, zwei Wege (beide wirken zusammen):
+   - In der App unter `/woche`: je Tag ein Feld „Einkauf" für Ausnahmen, darunter „Feste Einkaufstage" für jede Woche (z. B. Do = Aldi, So = Supermarkt). Im Kiosk- und Druckmodus nicht sichtbar.
+   - Oder direkt in `~/config/speiseplan-data/shopping.json`:
+     `{"wochentage": {"Do": "Aldi", "So": "Supermarkt"}, "tage": {"2026-12-24": "Supermarkt", "2026-12-17": ""}}`
+     (`tage` überschreibt den Wochentag, `""` = an diesem Tag kein Einkauf. Das alte Format `{"2026-12-10": "Aldi"}` wird weiter gelesen.)
 
 ## Entwicklung
 ```bash

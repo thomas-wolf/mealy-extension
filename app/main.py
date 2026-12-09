@@ -6,7 +6,8 @@ import os
 from datetime import date, timedelta
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -14,6 +15,7 @@ from fastapi.templating import Jinja2Templates
 from . import demo
 from .mealie import Mealie, MealieError
 from . import planner as pl
+from . import schedule
 from . import categories, shelf_life, shopping, stores
 from .week import build_days, monday_of, range_label
 
@@ -31,13 +33,9 @@ mealie = Mealie(MEALIE_URL, MEALIE_TOKEN)
 _image_cache: dict[str, tuple[bytes, str]] = {}
 
 
-def load_shopping() -> dict[str, str]:
-    """Einkaufstage: {"2026-12-10": "Aldi"}. Fehlende oder kaputte Datei = keine Einkaufstage."""
-    try:
-        data = json.loads(SHOPPING_FILE.read_text(encoding="utf-8"))
-        return {str(k): str(v) for k, v in data.items()}
-    except (OSError, ValueError, AttributeError):
-        return {}
+def shopping_for(first: date, days: int) -> dict[str, str]:
+    """Einkaufstage im Zeitraum: feste Wochentage plus Ausnahmen aus der Datei."""
+    return schedule.resolve(schedule.load(SHOPPING_FILE), first, days)
 
 
 def parse_date(value: str | None, fallback: date) -> date:
@@ -69,7 +67,7 @@ async def woche(request: Request, start: str | None = None, days: int = 7, kiosk
     if use_demo:
         entries, shopping = demo.demo_entries(first, days), demo.demo_shopping(first)
     else:
-        shopping = load_shopping()
+        shopping = shopping_for(first, days)
         try:
             entries = await mealie.mealplan(first, first + timedelta(days=days - 1))
         except MealieError as e:
@@ -90,6 +88,9 @@ async def woche(request: Request, start: str | None = None, days: int = 7, kiosk
         "toggle_days_url": nav(first, 14 if days == 7 else 7),
         "toggle_days_label": "14 Tage" if days == 7 else "7 Tage",
         "weeks_rows": 2 if days == 14 else 1,
+        "stores": schedule.STORES,
+        "wd_names": schedule.WD,
+        "wd_defaults": schedule.load(SHOPPING_FILE)["wochentage"],
     }
     return templates.TemplateResponse(request, "week.html", ctx)
 
@@ -132,7 +133,7 @@ async def einkauf(request: Request, start: str | None = None, days: int = 14):
     if use_demo:
         entries, shop = demo.demo_entries(first, days), demo.demo_shopping(first)
     else:
-        shop = load_shopping()
+        shop = shopping_for(first, days)
         try:
             entries = await mealie.mealplan(first, end)
         except MealieError as e:
@@ -184,3 +185,42 @@ def _valid_date(s: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+class DayIn(BaseModel):
+    date: str
+    store: str = ""
+
+
+class WeekdaysIn(BaseModel):
+    wochentage: dict[str, str]
+
+
+def _check_store(store: str) -> None:
+    if store and store not in schedule.STORES:
+        raise HTTPException(422, f"Unbekannter Laden: {store}")
+
+
+@app.post("/api/einkauf")
+async def set_einkauf(body: DayIn):
+    """Einkauf an einem Datum setzen ("" = kein Einkauf an diesem Tag)."""
+    if not _valid_date(body.date):
+        raise HTTPException(422, "Ungültiges Datum")
+    _check_store(body.store)
+    data = schedule.load(SHOPPING_FILE)
+    schedule.set_day(data, date.fromisoformat(body.date), body.store or None)
+    schedule.save(SHOPPING_FILE, data)
+    return {"ok": True}
+
+
+@app.post("/api/wochentage")
+async def set_wochentage(body: WeekdaysIn):
+    """Feste Einkaufstage pro Wochentag, z. B. {"Do": "Aldi", "So": "Supermarkt"}."""
+    for k, v in body.wochentage.items():
+        if k not in schedule.WD:
+            raise HTTPException(422, f"Unbekannter Wochentag: {k}")
+        _check_store(v)
+    data = schedule.load(SHOPPING_FILE)
+    schedule.set_weekdays(data, body.wochentage)
+    schedule.save(SHOPPING_FILE, data)
+    return {"ok": True}

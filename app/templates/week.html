@@ -53,9 +53,46 @@
         <p class="free">{% if d.is_today %}Heute bleibt die Küche kalt.{% else %}Kein Kochen geplant{% endif %}</p>
       {% endif %}
 
+      {% if not kiosk %}
+      <label class="shopsel">Einkauf
+        <select data-date="{{ d.date.isoformat() }}"{% if demo %} disabled{% endif %}>
+          <option value="">–</option>
+          {% for st in stores %}<option value="{{ st }}"{% if d.shop == st %} selected{% endif %}>{{ st }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
       {% if d.shop %}<p class="shop"><span class="dot" aria-hidden="true"></span>Einkauf bei {{ d.shop }}</p>{% endif %}
     </article>
     {% endfor %}
   </main>
+
+  {% if not kiosk %}
+  <details class="fixed">
+    <summary>Feste Einkaufstage</summary>
+    <p>Gilt jede Woche. Ausnahmen stellst du oben pro Tag ein.</p>
+    <div class="wd-grid">
+      {% for name in wd_names %}
+      <label>{{ name }}
+        <select data-wd="{{ name }}"{% if demo %} disabled{% endif %}>
+          <option value="">–</option>
+          {% for st in stores %}<option value="{{ st }}"{% if wd_defaults.get(name) == st %} selected{% endif %}>{{ st }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endfor %}
+    </div>
+  </details>
+  <script>
+    async function post(url, body) {
+      const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+      if (!r.ok) { alert("Speichern fehlgeschlagen (" + r.status + ")"); return; }
+      location.reload();
+    }
+    document.querySelectorAll("select[data-date]").forEach(s => s.addEventListener("change", () => post("/api/einkauf", {date: s.dataset.date, store: s.value})));
+    document.querySelectorAll("select[data-wd]").forEach(s => s.addEventListener("change", () => {
+      const m = {}; document.querySelectorAll("select[data-wd]").forEach(x => { if (x.value) m[x.dataset.wd] = x.value; });
+      post("/api/wochentage", {wochentage: m});
+    }));
+  </script>
+  {% endif %}
 </body>
 </html>
