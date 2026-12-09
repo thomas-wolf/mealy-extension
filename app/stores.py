@@ -11,10 +11,10 @@ from pathlib import Path
 from . import categories as c
 
 DEFAULT_LAYOUTS: dict[str, list[str]] = {
-    "Edeka": [c.METZGER, c.OBST, c.EIER, c.GEWUERZE, c.NUESSE, c.OEL, c.FRUEHSTUECK, c.MUESLI, c.NUDELN, c.KONSERVEN, c.FRISCHE,
-              c.ASIA, c.TOAST, c.TK, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE],
-    "Aldi": [c.METZGER, c.OBST, c.FRISCHE, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE, c.EIER, c.NUDELN, c.KONSERVEN, c.ASIA, c.OEL,
-             c.GEWUERZE, c.NUESSE, c.FRUEHSTUECK, c.MUESLI, c.TOAST, c.TK],
+    "Edeka": [c.METZGER, c.OBST, c.EIER, c.GEWUERZE, c.NUESSE, c.OEL, c.FRUEHSTUECK, c.BACKEN, c.MUESLI, c.REIS, c.NUDELN, c.KONSERVEN,
+              c.FRISCHE, c.ASIA, c.TOAST, c.TK, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE],
+    "Aldi": [c.METZGER, c.OBST, c.FRISCHE, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE, c.EIER, c.REIS, c.NUDELN, c.KONSERVEN, c.ASIA, c.OEL,
+             c.GEWUERZE, c.NUESSE, c.FRUEHSTUECK, c.BACKEN, c.MUESLI, c.TOAST, c.TK],
 }
 ALIASES = {"supermarkt": "Edeka"}  # im Speiseplan heißt der Laden "Supermarkt"
 
