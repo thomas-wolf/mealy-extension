@@ -71,7 +71,9 @@ def test_api_validation(tmp_path, monkeypatch):
 
 def test_kiosk_and_print_have_no_editing_controls(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "SHOPPING_FILE", tmp_path / "s.json")
-    assert "data-date" not in TestClient(main.app).get("/woche?demo=1&kiosk=1").text
+    c = TestClient(main.app)
+    assert "data-day=" not in c.get("/woche?demo=1&kiosk=1").text
+    assert "<select data-date" not in c.get("/woche?demo=1").text  # kein Dropdown mehr im Plan
 
 
 def test_skip_day_roundtrip_and_effect(tmp_path, monkeypatch):
@@ -118,3 +120,16 @@ def test_skipped_meals_not_on_list(tmp_path, monkeypatch):
         schedule.set_skip(data, date.fromisoformat(e["date"]), True)
     schedule.save(f, data)
     assert total() == 0
+
+
+def test_days_open_menu_when_editable(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "SHOPPING_FILE", tmp_path / "s.json")
+
+    async def no_entries(*a, **k):
+        return []
+
+    monkeypatch.setattr(main.mealie, "mealplan", no_entries)
+    c = TestClient(main.app)
+    page = c.get("/woche?start=2026-12-07").text
+    assert page.count('class="day editable') == 7 and 'id="daymenu"' in page
+    assert 'class="day editable' not in c.get("/woche?start=2026-12-07&kiosk=1").text

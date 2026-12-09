@@ -30,7 +30,7 @@
 
   <main class="grid rows-{{ weeks_rows }}">
     {% for d in days %}
-    <article class="day{% if d.is_today %} today{% endif %}{% if d.is_past %} past{% endif %}{% if not d.meals %} empty{% endif %}"
+    <article {% if not kiosk and not demo %}tabindex="0" data-day="{{ d.date.isoformat() }}" data-label="{{ d.weekday }}, {{ d.day }}. {{ d.month }}" data-shop="{{ d.shop or '' }}" data-skip="{{ 1 if d.skip else 0 }}" {% endif %}class="day{% if not kiosk and not demo %} editable{% endif %}{% if d.is_today %} today{% endif %}{% if d.is_past %} past{% endif %}{% if not d.meals %} empty{% endif %}"
              aria-label="{{ d.weekday }}, {{ d.day }}. {{ d.month }}">
       <header class="day-head">
         <span class="wd"><span class="wd-long">{{ d.weekday }}</span><span class="wd-short">{{ d.weekday_short }}</span></span>
@@ -53,15 +53,7 @@
         <p class="free">{% if d.is_today %}Heute bleibt die Küche kalt.{% else %}Kein Kochen geplant{% endif %}</p>
       {% endif %}
 
-      {% if not kiosk %}
-      <label class="shopsel">Einkauf
-        <select data-date="{{ d.date.isoformat() }}"{% if demo %} disabled{% endif %}>
-          <option value="">–</option>
-          {% for st in stores %}<option value="{{ st }}"{% if d.shop == st %} selected{% endif %}>{{ st }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="skipsel"><input type="checkbox" data-skip="{{ d.date.isoformat() }}"{% if not d.skip %} checked{% endif %}{% if demo %} disabled{% endif %}> Auf Einkaufsliste</label>
-      {% endif %}
+      {% if d.skip and not kiosk %}<p class="noshop">Nicht auf der Einkaufsliste</p>{% endif %}
       {% if d.shop %}<p class="shop"><span class="dot" aria-hidden="true"></span>Einkauf {{ 'im Supermarkt' if d.shop == 'Supermarkt' else 'bei ' ~ d.shop }}</p>{% endif %}
     </article>
     {% endfor %}
@@ -70,7 +62,7 @@
   {% if not kiosk %}
   <details class="fixed">
     <summary>Feste Einkaufstage</summary>
-    <p>Gilt jede Woche. Ausnahmen stellst du oben pro Tag ein.</p>
+    <p>Gilt jede Woche. Für Ausnahmen einen Tag oben antippen.</p>
     <div class="wd-grid">
       {% for name in wd_names %}
       <label>{{ name }}
@@ -82,14 +74,54 @@
       {% endfor %}
     </div>
   </details>
+  <dialog id="daymenu" aria-labelledby="dm-title">
+    <form method="dialog">
+      <h2 id="dm-title"></h2>
+      <fieldset>
+        <legend>Einkauf an diesem Tag</legend>
+        <label><input type="radio" name="store" value=""> Kein Einkauf</label>
+        {% for st in stores %}<label><input type="radio" name="store" value="{{ st }}"> {{ 'Im Supermarkt' if st == 'Supermarkt' else 'Bei ' ~ st }}</label>{% endfor %}
+      </fieldset>
+      <label class="dm-skip"><input type="checkbox" name="list"> Mahlzeiten auf die Einkaufsliste</label>
+      <div class="dm-actions">
+        <button value="cancel">Abbrechen</button>
+        <button value="save" class="primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
   <script>
     async function post(url, body) {
       const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
       if (!r.ok) { alert("Speichern fehlgeschlagen (" + r.status + ")"); return; }
       location.reload();
     }
-    document.querySelectorAll("select[data-date]").forEach(s => s.addEventListener("change", () => post("/api/einkauf", {date: s.dataset.date, store: s.value})));
-    document.querySelectorAll("input[data-skip]").forEach(c => c.addEventListener("change", () => post("/api/ohne-einkauf", {date: c.dataset.skip, skip: !c.checked})));
+    const dm = document.getElementById("daymenu"), form = dm.querySelector("form");
+    let current = null;
+    function openDay(el) {
+      current = el;
+      dm.querySelector("#dm-title").textContent = el.dataset.label;
+      form.store.value = el.dataset.shop;
+      form.list.checked = el.dataset.skip !== "1";
+      dm.showModal();
+    }
+    document.querySelectorAll(".day.editable").forEach(el => {
+      el.addEventListener("click", () => openDay(el));
+      el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDay(el); } });
+    });
+    dm.addEventListener("click", e => { if (e.target === dm) dm.close("cancel"); });  // Klick daneben schließt
+    dm.addEventListener("close", async () => {
+      if (dm.returnValue !== "save" || !current) return;
+      const d = current.dataset.day;
+      const store = form.store.value, skip = !form.list.checked;
+      const calls = [];
+      if (store !== current.dataset.shop) calls.push(["/api/einkauf", {date: d, store}]);
+      if (skip !== (current.dataset.skip === "1")) calls.push(["/api/ohne-einkauf", {date: d, skip}]);
+      for (const [url, body] of calls) {
+        const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+        if (!r.ok) { alert("Speichern fehlgeschlagen (" + r.status + ")"); return; }
+      }
+      if (calls.length) location.reload();
+    });
     document.querySelectorAll("select[data-wd]").forEach(s => s.addEventListener("change", () => {
       const m = {}; document.querySelectorAll("select[data-wd]").forEach(x => { if (x.value) m[x.dataset.wd] = x.value; });
       post("/api/wochentage", {wochentage: m});
