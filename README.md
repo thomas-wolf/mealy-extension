@@ -8,6 +8,7 @@ Wochenübersicht aus dem Mealie-Wochenplan: Kiosk-Display und Druckansicht. Läu
 | `http://raspi:8090/woche?kiosk=1` | Kiosk: rollierend ab heute, ohne Bedienelemente, lädt alle 5 Minuten neu |
 | `…?kiosk=1&days=14&theme=dark` | 14 Tage, dunkel (`theme=light\|dark\|auto`) |
 | `…&demo=1` | Beispieldaten ohne Mealie |
+| `http://raspi:8090/einkauf` | Einkaufslisten pro Einkaufstag und Laden (14 Tage ab heute), nach Rundgang sortiert, mit Haltbarkeits-Warnungen |
 
 Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, ohne Fotos, eine Seite pro 7 Tage).
 
@@ -26,3 +27,11 @@ DEMO=1 .venv/bin/uvicorn app.main:app --reload   # http://localhost:8000/woche
 ```
 Annahme zur Mealie-API: `GET /api/households/mealplans?start_date&end_date` und Rezeptbilder unter
 `/api/media/recipes/<id>/images/min-original.webp`. Weicht die Version ab, zeigt die Seite die Fehlermeldung statt zu brechen.
+
+## Einkaufsliste: Regeln und eigene Anpassungen
+- Zutaten mit Häkchen „verfügbar" in Mealie sowie Salz, Pfeffer und Wasser stehen nie auf der Liste.
+- Jede Zutat kommt auf den letzten Einkaufstag am oder vor dem Kochtag. Hält sie kürzer als der Abstand, gibt es eine Warnung.
+- Fleisch steht in einem eigenen Block „Beim Metzger", der Rest nach dem Rundgang des Ladens („Supermarkt" = Edeka-Reihenfolge, Aldi = Entwurf).
+- Eigene Werte in `speiseplan-data/` (alle optional): `haltbarkeit.json` (`{"namensteil": tage}`), `abteilungen.json`
+  (`{"namensteil": "Abteilung"}`), `laeden.json` (`{"Aldi": ["Obst/Gemüse/Salat", "..."]}`).
+- Annahme: Mengen gelten für die im Rezept angegebene Portionszahl, es wird nicht umgerechnet.

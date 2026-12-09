@@ -13,6 +13,8 @@ from fastapi.templating import Jinja2Templates
 
 from . import demo
 from .mealie import Mealie, MealieError
+from . import planner as pl
+from . import categories, shelf_life, shopping, stores
 from .week import build_days, monday_of, range_label
 
 BASE = Path(__file__).parent
@@ -20,6 +22,7 @@ MEALIE_URL = os.getenv("MEALIE_URL", "http://mealie:9000")
 MEALIE_TOKEN = os.getenv("MEALIE_TOKEN", "")
 FORCE_DEMO = os.getenv("DEMO", "") == "1"
 SHOPPING_FILE = Path(os.getenv("SHOPPING_FILE", "/data/shopping.json"))
+DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))  # optionale Überschreibungen: haltbarkeit.json, abteilungen.json, laeden.json
 
 app = FastAPI(title="Speiseplan")
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
@@ -106,3 +109,78 @@ async def img(recipe_id: str):
         _image_cache[recipe_id] = got
     body, ctype = _image_cache[recipe_id]
     return Response(body, media_type=ctype, headers={"Cache-Control": "public, max-age=86400"})
+
+
+def _tables():
+    """Standardwerte plus eigene Überschreibungen aus /data (fehlende Dateien = Standard)."""
+    shelf = {**shelf_life.DEFAULT_DAYS, **shelf_life.load_overrides(DATA_DIR / "haltbarkeit.json")}
+    cats = {**categories.DEFAULT_CATEGORIES, **categories.load_overrides(DATA_DIR / "abteilungen.json")}
+    layouts = {**stores.DEFAULT_LAYOUTS, **stores.load_overrides(DATA_DIR / "laeden.json")}
+    return shelf, cats, layouts
+
+
+@app.get("/einkauf", response_class=HTMLResponse)
+async def einkauf(request: Request, start: str | None = None, days: int = 14):
+    today = date.today()
+    first = parse_date(start, today)
+    days = max(1, min(days, 28))
+    end = first + timedelta(days=days - 1)
+    use_demo = FORCE_DEMO or request.query_params.get("demo") == "1"
+    error = None
+    shelf, cats, layouts = _tables()
+    entries: list[dict] = []
+    if use_demo:
+        entries, shop = demo.demo_entries(first, days), demo.demo_shopping(first)
+    else:
+        shop = load_shopping()
+        try:
+            entries = await mealie.mealplan(first, end)
+        except MealieError as e:
+            error = str(e)
+
+    needs: list[pl.Need] = []
+    for e in entries:
+        recipe = e.get("recipe") or {}
+        name = recipe.get("name")
+        if not name:
+            continue
+        try:
+            d = date.fromisoformat(str(e["date"])[:10])
+            detail = demo.demo_detail(name) if use_demo else await mealie.recipe(recipe.get("slug") or e.get("recipeId"))
+        except MealieError as err:
+            error = error or str(err)
+            continue
+        except (KeyError, ValueError):
+            continue
+        needs += shopping.needs_from_recipe(d, name, detail)
+
+    trips = [pl.Trip(date.fromisoformat(k), v) for k, v in shop.items() if _valid_date(k) and first <= date.fromisoformat(k) <= end]
+    # Der Planer rechnet mit "heute" als frühestem Einkaufstag, Einkäufe vor dem Startdatum bleiben außen vor.
+    categories_for = lambda name: categories.category_for(name, cats)  # noqa: E731
+    for n in needs:
+        n.label = n.label or categories_for(n.food)
+    plan = pl.plan_shopping(needs, trips, max(today, first), shelf)
+    sections = []
+    for tl in plan.trips:
+        order = stores.layout_for(tl.trip.store, layouts) if tl.trip else []
+        lines = pl.order_lines(tl.lines, order)
+        groups: list[tuple[str, list[pl.Line]]] = []
+        for line in lines:
+            if groups and groups[-1][0] == line.label:
+                groups[-1][1].append(line)
+            else:
+                groups.append((line.label, [line]))
+        sections.append({"trip": tl.trip, "groups": groups, "count": len(lines)})
+    from .week import WEEKDAYS, MONTHS
+    ctx = {"sections": sections, "warnings": plan.warnings, "skipped": plan.skipped_on_hand, "error": error, "demo": use_demo,
+           "weekdays": WEEKDAYS, "months": MONTHS, "start": first, "days": days,
+           "no_trips": not trips}
+    return templates.TemplateResponse(request, "einkauf.html", ctx)
+
+
+def _valid_date(s: str) -> bool:
+    try:
+        date.fromisoformat(s)
+        return True
+    except ValueError:
+        return False

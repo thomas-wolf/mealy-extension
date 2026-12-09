@@ -89,3 +89,8 @@ def test_salt_and_pepper_always_skipped():
     p = plan_shopping(needs, [Trip(D(9), "Aldi")], TODAY)
     assert {"Salz", "Pfeffer", "Pfeffer aus der Mühle"} <= set(p.skipped_on_hand)
     assert [l.food for l in p.trips[0].lines] == ["Pfefferminze", "Salzkartoffeln"]  # Namensteile zählen nicht
+
+
+def test_past_meals_ignored():
+    p = plan_shopping([need("Zucchini", 8), need("Möhren", 10)], [Trip(D(9), "Aldi")], TODAY)
+    assert [l.food for l in p.trips[0].lines] == ["Möhren"] and p.warnings == []

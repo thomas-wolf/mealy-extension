@@ -100,3 +100,31 @@ html.kiosk .grid.rows-2 .note, html.kiosk .grid.rows-2 .time { font-size: .9rem;
   .shop { border: 1.5px solid #000; background: none; color: #000; }
   .shop .dot { background: none; border: 1.5px solid #000; }
 }
+
+/* Einkaufsseite */
+.einkauf .warn { margin: 0 0 1.2rem; padding: .9rem 1.2rem; border: 1.5px solid var(--yolk); background: color-mix(in srgb, var(--yolk) 18%, var(--card)); border-radius: var(--radius); }
+.einkauf .warn h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
+.einkauf .warn ul { margin: 0; padding-left: 1.2rem; }
+.trips { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 1rem; align-items: start; }
+.trip { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem 1.2rem; }
+.trip.none { border-style: dashed; }
+.trip > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; padding-bottom: .6rem; border-bottom: 1.5px solid var(--line); margin-bottom: .6rem; }
+.trip h2 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+.trip .store { padding: .15rem .7rem; border-radius: 999px; background: var(--yolk); color: var(--on-yolk); font-weight: 700; }
+.trip .count { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.aisle h3 { margin: .9rem 0 .3rem; font-size: .95rem; font-weight: 700; color: var(--muted); }
+.aisle ul { list-style: none; margin: 0; padding: 0; }
+.aisle li { display: grid; grid-template-columns: 1.1rem 1fr; column-gap: .6rem; padding: .3rem 0; align-items: baseline; }
+.box { width: 1rem; height: 1rem; border: 1.5px solid var(--muted); border-radius: .25rem; align-self: center; }
+.what { font-weight: 600; }
+.for, .why { grid-column: 2; font-size: .85rem; color: var(--muted); }
+.why { color: #8a3b00; }
+.flag .what::after { content: " ⚠"; color: #c05600; }
+.skipped { margin-top: 1.2rem; color: var(--muted); font-size: .9rem; }
+@media print {
+  .einkauf .warn { border: 1px solid #000; background: none; }
+  .trips { grid-template-columns: repeat(2, 1fr); gap: 4mm; }
+  .trip { break-inside: avoid; border: 1px solid #888; }
+  .trip .store { border: 1px solid #000; background: none; color: #000; }
+  .box { border-color: #000; }
+}

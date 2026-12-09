@@ -49,7 +49,7 @@ def demo_entries(start: date, count: int) -> list[dict]:
 
 def demo_shopping(start: date) -> dict[str, str]:
     return {
-        (start + timedelta(days=1)).isoformat(): "Aldi",
+        start.isoformat(): "Aldi",
         (start + timedelta(days=4)).isoformat(): "Supermarkt",
         (start + timedelta(days=8)).isoformat(): "Aldi",
     }
@@ -66,3 +66,32 @@ def demo_svg(n: int) -> str:
         f'<rect width="400" height="260" fill="url(#g)"/><circle cx="200" cy="135" r="86" fill="#fff" fill-opacity=".85"/>'
         f'<circle cx="200" cy="135" r="62" fill="{b}" fill-opacity=".55"/></svg>'
     )
+
+
+# Zutaten der Demo-Gerichte in Mealie-Form: (Menge, Einheit, Zutat, immer vorhanden)
+_ING = {
+    "Deftiger Erbsen-Linsen-Kräutereintopf": [(1, None, "Zwiebel", True), (1, None, "Suppengrün", False), (150, "g", "Berglinsen", False),
+                                              (1, "l", "Gemüsebrühe", False), (150, "g", "Erbsen", False), (3, "EL", "Balsamico", False), (0, None, "Salz", False)],
+    "Bayerische Schinkennudeln": [(250, "g", "Nudeln", False), (150, "g", "Schinken", False), (4, None, "Eier", False), (1, None, "Zwiebel", True)],
+    "Ofengemüse mit Feta und Kräuterquark": [(1, None, "Zucchini", False), (2, None, "Paprika", False), (200, "g", "Feta", False), (250, "g", "Quark", False), (1, "Bund", "Petersilie", False)],
+    "Spaghetti mit Zucchini-Zitronen-Soße": [(400, "g", "Spaghetti", False), (2, None, "Zucchini", False), (1, None, "Zitrone", False), (100, "g", "Parmesan", False)],
+    "Kürbissuppe mit Kernöl": [(1, None, "Kürbis", False), (1, None, "Zwiebel", True), (200, "ml", "Sahne", False), (1, "l", "Gemüsebrühe", False)],
+    "Linsen-Dal mit Reis": [(200, "g", "Berglinsen", False), (250, "g", "Basmatireis", False), (1, "Dose", "Kokosmilch", False), (1, None, "Ingwer", False), (2, "EL", "Kurkuma", False)],
+    "Kartoffelgratin mit Feldsalat": [(1, "kg", "Kartoffeln", False), (200, "ml", "Sahne", False), (100, "g", "Gouda", False), (150, "g", "Feldsalat", False)],
+    "Wirsing-Hack-Pfanne": [(1, None, "Wirsing", False), (400, "g", "Hackfleisch", False), (1, None, "Zwiebel", True)],
+    "Tomatensuppe mit Grillkäse-Brot": [(1, "Dose", "Gehackte Tomaten", False), (4, "Scheiben", "Toastbrot", False), (200, "g", "Halloumi", False)],
+    "Pizza vom Blech": [(500, "g", "Mehl", False), (1, None, "Hefe", False), (200, "g", "Mozzarella", False), (1, "Dose", "Passierte Tomaten", False)],
+    "Rotkohl, Klöße und Bratwurst": [(1, None, "Rotkohl", False), (4, None, "Bratwurst", False), (1, "Packung", "Klöße", False)],
+    "Gemüsecurry mit Kichererbsen": [(1, "Dose", "Kichererbsen", False), (1, None, "Blumenkohl", False), (1, "Dose", "Kokosmilch", False), (250, "g", "Basmatireis", False)],
+}
+
+
+def demo_detail(name: str) -> dict:
+    items = _ING.get(name, [])
+    return {
+        "recipeIngredient": [
+            {"quantity": q, "unit": {"abbreviation": u} if u else None, "food": {"name": f, "onHand": oh, "label": None}, "note": "", "display": f}
+            for (q, u, f, oh) in items
+        ]
+        + ([{"quantity": 1, "unit": {"name": "Handvoll"}, "food": None, "note": "Kräuter", "display": "1 Handvoll Kräuter"}] if name.startswith("Deftiger") else [])
+    }

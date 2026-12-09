@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de" class="theme-auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Einkauf</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="einkauf">
+  <header class="top">
+    <h1>Einkauf <span class="range">{{ days }} Tage ab {{ start.day }}. {{ months[start.month - 1] }}</span></h1>
+    <nav class="controls" aria-label="Seiten">
+      <a href="/woche{% if demo %}?demo=1{% endif %}">Wochenplan</a>
+      <button type="button" onclick="window.print()">Drucken</button>
+    </nav>
+  </header>
+
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  {% if demo %}<p class="notice demo">Beispieldaten – kein echter Speiseplan.</p>{% endif %}
+
+  {% if warnings %}
+  <section class="warn" aria-label="Hinweise">
+    <h2>Das solltet ihr euch ansehen</h2>
+    <ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  {% if no_trips %}
+  <p class="notice">Keine Einkaufstage im Zeitraum eingetragen. Trage sie in <code>speiseplan-data/shopping.json</code> ein, zum Beispiel <code>{"2026-12-10": "Aldi"}</code>.</p>
+  {% endif %}
+
+  <main class="trips">
+    {% for s in sections %}
+    <article class="trip{% if not s.trip %} none{% endif %}">
+      <header>
+        {% if s.trip %}
+        <h2>{{ weekdays[s.trip.day.weekday()] }}, {{ s.trip.day.day }}. {{ months[s.trip.day.month - 1] }}</h2>
+        <span class="store">{{ s.trip.store }}</span>
+        {% else %}
+        <h2>Ohne Einkaufstag</h2>
+        {% endif %}
+        <span class="count">{{ s.count }} Positionen</span>
+      </header>
+      {% for label, lines in s.groups %}
+      <section class="aisle">
+        <h3>{{ label }}</h3>
+        <ul>
+          {% for l in lines %}
+          <li class="{% if l.warnings %}flag{% endif %}">
+            <span class="box" aria-hidden="true"></span>
+            <span class="what">{{ l.text() }}</span>
+            <span class="for">{{ l.recipes | join(", ") }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+    </article>
+    {% endfor %}
+  </main>
+
+  {% if skipped %}<p class="skipped">Immer vorhanden, nicht auf der Liste: {{ skipped | join(", ") }}</p>{% endif %}
+</body>
+</html>

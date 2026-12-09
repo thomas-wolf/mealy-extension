@@ -6,6 +6,7 @@ Regeln
 - Ist die Haltbarkeit kürzer als der Abstand zwischen Einkauf und Kochen, bleibt die Zutat trotzdem auf der Liste,
   bekommt aber eine Warnung. Gibt es gar keinen Einkaufstag davor, steht sie unter "Ohne Einkaufstag".
 - Gleiche Zutaten mit gleicher Einheit werden pro Einkauf addiert.
+- Gerichte vor "heute" werden ignoriert.
 """
 from __future__ import annotations
 
@@ -90,6 +91,8 @@ def plan_shopping(needs: list[Need], trips: list[Trip], today: date, shelf_table
     warnings: list[str] = []
 
     for n in sorted(needs, key=lambda n: n.cook_date):
+        if n.cook_date < today:
+            continue  # liegt in der Vergangenheit, dafür wird nicht mehr eingekauft
         if n.on_hand or is_staple(n.food):
             if n.food not in skipped:
                 skipped.append(n.food)
