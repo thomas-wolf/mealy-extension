@@ -38,7 +38,7 @@ def test_api_roundtrip_and_export_skips_have(tmp_path, monkeypatch):
     sec = {"trip": pl.Trip(date.today(), "Aldi"), "groups": [("Obst/Gemüse/Salat", [a]), ("Milch", [b])], "count": 2}
     assert keep_export.items(sec) == ["1 l Milch"]
     t = keep_export.as_text(sec)
-    assert "Möhren" not in t and "Obst" not in t and "Milch" in t  # leere Abteilung entfällt
+    assert t == "1 l Milch\n"  # abgehakt fehlt, keine Abteilungen, keine Leerzeilen
 
 
 def test_page_marks_have(tmp_path, monkeypatch):

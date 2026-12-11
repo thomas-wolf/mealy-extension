@@ -28,7 +28,7 @@ def test_title_items_text():
     s = section()
     assert keep_export.note_title(s) == "Einkauf Donnerstag 10.12. Aldi"
     assert keep_export.items(s) == ["500 g Möhren", "1 l Milch"]
-    assert keep_export.as_text(s).splitlines()[:3] == ["Einkauf Donnerstag 10.12. Aldi", "", "Obst/Gemüse/Salat"]
+    assert keep_export.as_text(s) == "500 g Möhren\n1 l Milch\n"  # nur Positionen, je eine Zeile
 
 
 def test_sync_creates_in_order_then_updates_keeping_checks(monkeypatch):
@@ -51,7 +51,7 @@ def test_endpoints(monkeypatch):
     c = TestClient(main.app)
     assert c.post("/api/keep", json={"date": "2026-12-10"}).status_code == 503  # nicht eingerichtet
     r = c.get("/einkauf/text?demo=1&date=" + date.today().isoformat())
-    assert r.status_code == 200 and r.text.startswith("Einkauf ")
+    assert r.status_code == 200 and r.text.strip() and "\n\n" not in r.text and not r.text.startswith("Einkauf ")
     assert c.get("/einkauf/text?demo=1&date=nix").status_code == 422
     page = c.get("/einkauf?demo=1").text
     assert "data-copy" in page and 'data-keep="' not in page  # Keep-Knopf nur wenn eingerichtet

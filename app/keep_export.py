@@ -32,16 +32,9 @@ def items(section: dict) -> list[str]:
 
 
 def as_text(section: dict) -> str:
-    """Zum Kopieren: Titel, dann je Abteilung eine Überschrift und die Positionen."""
-    out = [note_title(section)]
-    for label, lines in section["groups"]:
-        lines = [l for l in lines if not l.have]  # "Hab ich schon" steht nicht auf dem Zettel
-        if not lines:
-            continue
-        out.append("")
-        out.append(label)
-        out += [f"- {l.text()}" for l in lines]
-    return "\n".join(out) + "\n"
+    """Zum Kopieren (z. B. in Keep): eine Position pro Zeile in Laden-Reihenfolge, ohne Titel,
+    Abteilungen, Leerzeilen oder Aufzählungszeichen, damit Keep jede Zeile als eigenen Eintrag übernimmt."""
+    return "\n".join(items(section)) + "\n"
 
 
 def sync_note(keep, title: str, wanted: list[str]) -> dict:
