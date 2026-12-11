@@ -58,3 +58,9 @@ def test_endpoints(monkeypatch):
     monkeypatch.setenv("KEEP_USER", "a@b.c")
     monkeypatch.setenv("KEEP_MASTER_TOKEN", "x")
     assert 'data-keep="' not in c.get("/einkauf?demo=1").text  # im Demo nie
+
+
+def test_copy_uses_page_text_not_network():
+    page = TestClient(main.app).get("/einkauf?demo=1").text
+    assert 'data-text="' in page and "execCommand" in page  # Rückfall für http ohne Zwischenablage-API
+    assert 'fetch("/einkauf/text' not in page  # Kopieren ohne Netzwerkaufruf, damit der Klick direkt wirkt

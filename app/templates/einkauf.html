@@ -52,7 +52,7 @@
         <h3>{{ label }}</h3>
         <ul>
           {% for l in lines %}
-          <li class="{% if l.warnings %}flag{% endif %}{% if l.have %} have{% endif %}">
+          <li class="{% if l.warnings %}flag{% endif %}{% if l.have %} have{% endif %}" data-text="{{ l.text() }}">
             <button type="button" class="box" role="checkbox" aria-checked="{{ 'true' if l.have else 'false' }}"
                     aria-label="Hab ich schon: {{ l.food }}"{% if s.trip and not demo %} data-day="{{ s.trip.day.isoformat() }}" data-food="{{ l.food }}"{% else %} disabled{% endif %}></button>
             <span class="what">{{ l.text() }}</span>
@@ -77,12 +77,26 @@
       b.setAttribute("aria-checked", have);
       b.closest("li").classList.toggle("have", have);
     }));
+    // Kopieren geht sofort beim Klick (ohne Netzwerk), mit dem, was gerade zu sehen ist: ohne abgehakte Positionen.
+    // navigator.clipboard gibt es nur bei HTTPS/localhost; über http://raspi greift der Rückfall mit execCommand.
+    function copyText(t) {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => true, () => legacyCopy(t));
+      return Promise.resolve(legacyCopy(t));
+    }
+    function legacyCopy(t) {
+      const ta = document.createElement("textarea");
+      ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      return ok;
+    }
     document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
-      const r = await fetch("/einkauf/text?date=" + b.dataset.copy + "&" + q);
-      if (!r.ok) { alert("Liste konnte nicht geladen werden (" + r.status + ")"); return; }
-      const t = await r.text();
-      try { await navigator.clipboard.writeText(t); b.textContent = "Kopiert"; }
-      catch (e) { window.prompt("Text zum Kopieren:", t); }
+      const items = [...b.closest("article").querySelectorAll("li[data-text]:not(.have)")].map(li => li.dataset.text);
+      const t = items.join("\n") + "\n";
+      if (await copyText(t)) { b.textContent = "Kopiert"; setTimeout(() => b.textContent = "Text kopieren", 2000); }
+      else window.prompt("Automatisches Kopieren geht hier nicht. Text markieren und kopieren:", items.join(" | "));
     }));
     document.querySelectorAll("[data-keep]").forEach(b => b.addEventListener("click", async () => {
       b.disabled = true; b.textContent = "Sende …";
