@@ -159,7 +159,7 @@ async def compute_lists(first: date, days: int, use_demo: bool):
             continue
         except (KeyError, ValueError):
             continue
-        needs += shopping.needs_from_recipe(d, name, detail)
+        needs += shopping.needs_from_recipe(d, name, detail, shopping.scale_of(e))
 
     trips = [pl.Trip(date.fromisoformat(k), v) for k, v in shop.items() if _valid_date(k) and first <= date.fromisoformat(k) <= end]
     for n in needs:

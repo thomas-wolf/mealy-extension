@@ -20,6 +20,19 @@ ENTRY_TYPES = {
 }
 
 
+def portions_text(servings, scale) -> str:
+    """"4 Portionen" (Rezeptportionen × Faktor), aber nur wenn der Faktor 1 verlässt, sonst leer."""
+    try:
+        n, f = float(servings or 0), float(scale or 1)
+    except (TypeError, ValueError):
+        return ""
+    if n <= 0 or f <= 0 or abs(f - 1) < 0.01:
+        return ""
+    total = round(n * f * 2) / 2  # auf halbe Portionen
+    num = str(int(total)) if total == int(total) else str(total).replace(".", ",")
+    return f"{num} Portion" + ("" if total == 1 else "en")
+
+
 @dataclass
 class Meal:
     kind: str
@@ -29,6 +42,7 @@ class Meal:
     time: str = ""
     recipe_id: str | None = None
     slug: str | None = None  # für den Link nach Mealie
+    portions: str = ""  # z. B. "4 Portionen", nur wenn vom Rezept abweichend
     has_image: bool = False
     demo_image: int | None = None
     _order: int = 0
@@ -67,6 +81,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         return None
     time = str(recipe.get("totalTime") or "").strip()
     rid = raw.get("recipeId") or recipe.get("id")
+    portions = portions_text(recipe.get("recipeServings"), raw.get("recipeScale"))
     return d, Meal(
         kind=kind,
         kind_label=label,
@@ -75,6 +90,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         time=time,
         recipe_id=str(rid) if rid else None,
         slug=(recipe.get("slug") or None) if rid else None,
+        portions=portions,
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),
         _order=order,

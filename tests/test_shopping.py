@@ -49,3 +49,33 @@ def test_einkauf_mealie_down(monkeypatch):
     monkeypatch.setattr(main.mealie, "mealplan", boom)
     r = TestClient(app).get("/einkauf")
     assert r.status_code == 200 and "Mealie nicht erreichbar" in r.text
+
+
+def test_scale_applies_to_linked_ingredients_only():
+    from app import shopping as sh, week
+    detail = {"recipeIngredient": [
+        {"quantity": 300, "unit": {"abbreviation": "g"}, "food": {"name": "Linsen"}},
+        {"quantity": 0, "food": {"name": "Salz"}},
+        {"note": "1 Handvoll Kräuter", "quantity": 1},  # nicht verknüpft
+    ]}
+    from datetime import date
+    n = sh.needs_from_recipe(date(2026, 12, 9), "Eintopf", detail, 4 / 3)
+    assert round(n[0].quantity, 2) == 400.0 and n[1].quantity is None and n[2].quantity == 1
+    assert sh.scale_of({"recipeScale": 1.3333}) > 1.33 and sh.scale_of({}) == 1.0
+    assert sh.scale_of({"recipeScale": "x"}) == 1.0 and sh.scale_of({"recipeScale": 0}) == 1.0
+    assert week.portions_text(3.0, 4 / 3) == "4 Portionen"
+    assert week.portions_text(3.0, 1) == "" and week.portions_text(0, 2) == "" and week.portions_text(4, 0.25) == "1 Portion"
+    assert week.portions_text(3, 1.2) == "3,5 Portionen"
+
+
+def test_week_shows_portions(monkeypatch, tmp_path):
+    from app import main
+    monkeypatch.setattr(main, "SHOPPING_FILE", tmp_path / "s.json")
+    e = [{"date": "2026-12-08", "entryType": "dinner", "recipeId": "r", "recipeScale": 4 / 3,
+          "recipe": {"id": "r", "name": "Eintopf", "slug": "eintopf", "recipeServings": 3.0}}]
+
+    async def plan(*a, **k):
+        return e
+
+    monkeypatch.setattr(main.mealie, "mealplan", plan)
+    assert "4 Portionen" in TestClient(main.app).get("/woche?start=2026-12-07").text

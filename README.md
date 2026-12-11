@@ -50,4 +50,4 @@ Annahme zur Mealie-API: `GET /api/households/mealplans?start_date&end_date` und 
 - Fleisch steht in einem eigenen Block „Beim Metzger", der Rest nach dem Rundgang des Ladens („Supermarkt" = Edeka-Reihenfolge, Aldi = Entwurf).
 - Eigene Werte in `speiseplan-data/` (alle optional): `haltbarkeit.json` (`{"namensteil": tage}`), `abteilungen.json`
   (`{"namensteil": "Abteilung"}`), `laeden.json` (`{"Aldi": ["Obst/Gemüse/Salat", "..."]}`).
-- Annahme: Mengen gelten für die im Rezept angegebene Portionszahl, es wird nicht umgerechnet.
+- Mengen werden mit dem Faktor des Wochenplan-Eintrags in Mealie (`recipeScale`) multipliziert, also genau so, wie du ihn dort beim Planen einstellst. Fehlt der Faktor, gilt 1. Zutaten, die nur als Freitext im Rezept stehen (nicht mit einer Zutat verknüpft), lassen sich nicht umrechnen. In der Wochenansicht steht „4 Portionen“ am Gericht, wenn der Faktor von 1 abweicht.

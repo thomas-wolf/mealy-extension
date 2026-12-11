@@ -48,7 +48,7 @@
           {% if m.kind != 'dinner' or d.meals|length > 1 %}<p class="kind">{{ m.kind_label }}</p>{% endif %}
           <h2>{% if recipe_base and m.slug %}<a class="rlink" href="{{ recipe_base.replace('{slug}', m.slug) }}" target="_blank" rel="noopener" title="Rezept in Mealie öffnen">{{ m.title }}</a>{% else %}{{ m.title }}{% endif %}</h2>
           {% if m.note %}<p class="note">{{ m.note }}</p>{% endif %}
-          {% if m.time %}<p class="time">{{ m.time }}</p>{% endif %}
+          {% if m.time or m.portions %}<p class="time">{{ [m.time, m.portions]|select|join(" · ") }}</p>{% endif %}
         </section>
         {% endfor %}
       {% else %}
