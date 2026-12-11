@@ -14,6 +14,7 @@ def need(food, cook, qty=1, unit=None, label="Obst & Gemüse", on_hand=False, re
 def test_shelf_life_lookup():
     assert shelf_life_days("Rote Bete") == 14  # nicht "bete"
     assert shelf_life_days("Feldsalat") == 3
+    assert shelf_life_days("Lachsfilet") == 4 and shelf_life_days("Fisch") == 1  # Lachs abgepackt, sonstiger Fisch frisch
     assert shelf_life_days("Reis") is None  # "ei" darf nicht in "Reis" treffen
     assert shelf_life_days("Eier") == 21 and shelf_life_days("Ei") == 21
     assert shelf_life_days("Hackfleisch gemischt") == 2

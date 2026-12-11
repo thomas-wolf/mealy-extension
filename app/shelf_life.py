@@ -27,7 +27,8 @@ DEFAULT_DAYS: dict[str, int] = {
     # Obst
     "apfel": 14, "birne": 7, "banane": 5, "zitrone": 14, "limette": 14, "orange": 14, "mandarine": 10,
     # Fleisch, Fisch, Frisches aus der Kühltheke
-    "hackfleisch": 2, "hack": 2, "hähnchen": 2, "hühnchen": 2, "pute": 2, "geflügel": 2, "fisch": 1, "lachs": 1,
+    "hackfleisch": 2, "hack": 2, "hähnchen": 2, "hühnchen": 2, "pute": 2, "geflügel": 2, "fisch": 1,
+    "lachs": 4,  # abgepackt 4 bis 7 Tage (MHD beachten), frisch von der Theke nur etwa 1 Tag
     "garnelen": 1, "rind": 3, "schwein": 3, "schnitzel": 2, "bratwurst": 3, "wiener": 7, "schinken": 5, "aufschnitt": 5,
     "tofu": 7, "sahne": 7, "frischkäse": 14, "quark": 10, "joghurt": 10, "feta": 14, "mozzarella": 7, "ei": 21, "eier": 21,
 }
