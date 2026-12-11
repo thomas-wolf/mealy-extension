@@ -48,14 +48,6 @@ class Mealie:
         self._recipes[slug] = (time.monotonic(), data)
         return data
 
-    async def recipes(self, limit: int = 300) -> list[dict]:
-        """Rezeptübersicht (Name, Slug, Bewertung). Zutaten gibt es nur über recipe(slug)."""
-        r = await self._get("/api/recipes", perPage=limit, page=1)
-        if r.status_code != 200:
-            raise MealieError(f"Mealie antwortete mit Status {r.status_code}")
-        data = r.json()
-        return data.get("items", []) if isinstance(data, dict) else data
-
     async def image(self, recipe_id: str) -> tuple[bytes, str] | None:
         try:
             r = await self._get(f"/api/media/recipes/{recipe_id}/images/min-original.webp")

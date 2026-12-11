@@ -95,15 +95,3 @@ def demo_detail(name: str) -> dict:
         ]
         + ([{"quantity": 1, "unit": {"name": "Handvoll"}, "food": None, "note": "Kräuter", "display": "1 Handvoll Kräuter"}] if name.startswith("Deftiger") else [])
     }
-
-
-def demo_offers():
-    from .offers import Offer
-    return [
-        Offer("Bio Speisemöhren", 1.49, 1.99, "1 kg = 1,49", None),
-        Offer("Gut Ponholz Hackfleisch gemischt", 3.99, None, "1 kg = 7,98", None),
-        Offer("Herzstücke Kartoffeln festkochend", 2.29, 2.99, None, None),
-        Offer("Landliebe Joghurt", 0.69, None, None, None),
-        Offer("Blumenkohl", 1.79, None, None, None),
-        Offer("Milka Schokolade", 0.89, 1.29, None, None),
-    ]

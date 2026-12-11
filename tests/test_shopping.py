@@ -30,7 +30,7 @@ def test_needs_from_recipe():
 
 
 def test_einkauf_demo_page():
-    r = TestClient(app).get("/einkauf?demo=1&start=2026-12-09&days=14")
+    r = TestClient(app).get("/einkauf?demo=1&start=" + date.today().isoformat() + "&days=14")
     assert r.status_code == 200
     t = r.text
     assert "Einkauf bei" not in t and "Aldi" in t and "Supermarkt" in t
