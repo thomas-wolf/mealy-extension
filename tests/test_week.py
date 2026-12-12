@@ -95,3 +95,13 @@ def test_vortag_hint_and_badge():
     # Tag-Schreibweise egal
     e[0]["recipe"]["tags"] = [{"name": " Vorbereitung am VORTAG "}]
     assert build_days(date(2026, 12, 12), 2, e, {}, date(2026, 12, 12))[0].prep_next == ["Lachs"]
+
+
+def test_ndr_marke():
+    from datetime import date
+    from app.week import build_days
+    e = [{"date": "2026-12-12", "entryType": "dinner", "recipeId": "r",
+          "recipe": {"id": "r", "name": "Linsen", "tags": [{"name": " ndr ernährungsdocs "}]}},
+         {"date": "2026-12-12", "entryType": "lunch", "recipeId": "q", "recipe": {"id": "q", "name": "Suppe", "tags": [{"name": "Chefkoch"}]}}]
+    meals = build_days(date(2026, 12, 12), 1, e, {}, date(2026, 12, 12))[0].meals
+    assert {m.title: m.ndr for m in meals} == {"Linsen": True, "Suppe": False}

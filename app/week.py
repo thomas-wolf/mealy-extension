@@ -23,6 +23,7 @@ ENTRY_TYPES = {
 
 
 # Rezepte mit einem dieser Tags brauchen Vorbereitung am Vortag (Marinieren, Einweichen, Teig ...)
+NDR_TAGS = frozenset(t.strip().lower() for t in os.getenv("NDR_TAGS", "NDR,NDR Ernährungsdocs,Ernährungsdocs").split(",") if t.strip())
 PREP_TAGS = frozenset(t.strip().lower() for t in os.getenv("VORTAG_TAGS", "Vorbereitung am Vortag,Vortag").split(",") if t.strip())
 
 
@@ -50,6 +51,7 @@ class Meal:
     slug: str | None = None  # für den Link nach Mealie
     portions: str = ""  # z. B. "4 Portionen", nur wenn vom Rezept abweichend
     prep: bool = False  # Rezept trägt den Vortag-Tag
+    ndr: bool = False  # Rezept trägt den NDR-Tag
     has_image: bool = False
     demo_image: int | None = None
     _order: int = 0
@@ -101,6 +103,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         slug=(recipe.get("slug") or None) if rid else None,
         portions=portions,
         prep=bool(tags & PREP_TAGS),
+        ndr=bool(tags & NDR_TAGS),
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),
         _order=order,
