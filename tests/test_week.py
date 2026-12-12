@@ -93,5 +93,5 @@ def test_vortag_hint_and_badge():
     # in der Vergangenheit kein Hinweis mehr
     assert build_days(date(2026, 12, 12), 2, e, {}, date(2026, 12, 14))[0].prep_next == []
     # Tag-Schreibweise egal
-    e[0]["recipe"]["tags"] = [{"name": " vortag "}]
+    e[0]["recipe"]["tags"] = [{"name": " Vorbereitung am VORTAG "}]
     assert build_days(date(2026, 12, 12), 2, e, {}, date(2026, 12, 12))[0].prep_next == ["Lachs"]

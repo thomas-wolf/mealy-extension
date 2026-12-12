@@ -23,7 +23,7 @@ ENTRY_TYPES = {
 
 
 # Rezepte mit einem dieser Tags brauchen Vorbereitung am Vortag (Marinieren, Einweichen, Teig ...)
-PREP_TAGS = frozenset(t.strip().lower() for t in os.getenv("VORTAG_TAGS", "Vortag").split(",") if t.strip())
+PREP_TAGS = frozenset(t.strip().lower() for t in os.getenv("VORTAG_TAGS", "Vorbereitung am Vortag,Vortag").split(",") if t.strip())
 
 
 def portions_text(servings, scale) -> str:

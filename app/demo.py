@@ -39,7 +39,7 @@ def demo_entries(start: date, count: int) -> list[dict]:
                 "entryType": "dinner",
                 "recipeId": f"demo-{i}",
                 "recipe": {"id": f"demo-{i}", "name": title, "totalTime": time, "image": "demo",
-                           "tags": [{"name": "Vortag"}] if i == 2 else []},
+                           "tags": [{"name": "Vorbereitung am Vortag"}] if i == 2 else []},
                 "_demo_image": i,
             }
         )
