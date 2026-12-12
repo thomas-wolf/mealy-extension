@@ -1,6 +1,7 @@
 """Schlanker Mealie-Client (nur lesend)."""
 from __future__ import annotations
 
+import asyncio
 import time
 from datetime import date
 
@@ -47,6 +48,28 @@ class Mealie:
         data = r.json()
         self._recipes[slug] = (time.monotonic(), data)
         return data
+
+    async def add_sources(self, entries: list[dict]) -> None:
+        """Ergänzt den Original-Link (orgURL), falls die Mealplan-Antwort ihn nicht mitliefert.
+
+        Nur für Rezepte ohne NDR-Tag und ohne orgURL-Feld; Rezepte sind 5 Minuten zwischengespeichert.
+        Fehler beim Nachladen sind egal: Dann fehlt nur die NDR-Marke.
+        """
+        from .week import NDR_TAGS
+
+        def todo(e: dict) -> bool:
+            rec = e.get("recipe")
+            if not isinstance(rec, dict) or not rec.get("slug") or "orgURL" in rec:
+                return False
+            tags = {str(t.get("name", "")).strip().lower() for t in (rec.get("tags") or []) if isinstance(t, dict)}
+            return not (tags & NDR_TAGS)
+
+        pending = [e for e in entries if todo(e)]
+        slugs = list(dict.fromkeys(e["recipe"]["slug"] for e in pending))
+        results = await asyncio.gather(*(self.recipe(sl) for sl in slugs), return_exceptions=True)
+        urls = {sl: (r.get("orgURL") if isinstance(r, dict) else None) for sl, r in zip(slugs, results)}
+        for e in pending:
+            e["recipe"]["orgURL"] = urls.get(e["recipe"]["slug"])
 
     async def image(self, recipe_id: str) -> tuple[bytes, str] | None:
         try:

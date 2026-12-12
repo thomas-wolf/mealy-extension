@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from urllib.parse import urlparse
 
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -24,6 +25,14 @@ ENTRY_TYPES = {
 
 # Rezepte mit einem dieser Tags brauchen Vorbereitung am Vortag (Marinieren, Einweichen, Teig ...)
 NDR_TAGS = frozenset(t.strip().lower() for t in os.getenv("NDR_TAGS", "NDR,NDR Ernährungsdocs,Ernährungsdocs").split(",") if t.strip())
+NDR_HOST = "ndr.de"  # Rückfall: Original-Link des Rezepts zeigt auf ndr.de
+
+
+def is_ndr_url(url) -> bool:
+    host = (urlparse(str(url or "").strip()).hostname or "").lower()
+    return host == NDR_HOST or host.endswith("." + NDR_HOST)
+
+
 PREP_TAGS = frozenset(t.strip().lower() for t in os.getenv("VORTAG_TAGS", "Vorbereitung am Vortag,Vortag").split(",") if t.strip())
 
 
@@ -103,7 +112,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         slug=(recipe.get("slug") or None) if rid else None,
         portions=portions,
         prep=bool(tags & PREP_TAGS),
-        ndr=bool(tags & NDR_TAGS),
+        ndr=bool(tags & NDR_TAGS) or is_ndr_url(recipe.get("orgURL")),
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),
         _order=order,

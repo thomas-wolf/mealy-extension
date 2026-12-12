@@ -81,6 +81,7 @@ async def woche(request: Request, start: str | None = None, modus: str | None = 
         try:
             # einen Tag mehr holen: Der Hinweis "für morgen vorbereiten" am letzten Tag braucht den Folgetag
             entries = await mealie.mealplan(first, first + timedelta(days=days))
+            await mealie.add_sources(entries)
         except MealieError as e:
             entries, error = [], str(e)
     skip = set() if use_demo else schedule.skipped_days(schedule.load(SHOPPING_FILE))

@@ -105,3 +105,38 @@ def test_ndr_marke():
          {"date": "2026-12-12", "entryType": "lunch", "recipeId": "q", "recipe": {"id": "q", "name": "Suppe", "tags": [{"name": "Chefkoch"}]}}]
     meals = build_days(date(2026, 12, 12), 1, e, {}, date(2026, 12, 12))[0].meals
     assert {m.title: m.ndr for m in meals} == {"Linsen": True, "Suppe": False}
+
+
+def test_ndr_marke_per_url_und_tag():
+    from app.week import is_ndr_url
+    assert is_ndr_url("https://www.ndr.de/ratgeber/x.html") and is_ndr_url("https://ndr.de/a")
+    assert not is_ndr_url("https://www.chefkoch.de/rezepte/1") and not is_ndr_url("https://notndr.de/x") and not is_ndr_url(None)
+    from datetime import date
+    from app.week import build_days
+    e = [{"date": "2026-12-12", "entryType": "dinner", "recipeId": "a", "recipe": {"id": "a", "name": "A", "tags": [{"name": "NDR Ernährungsdocs"}]}},
+         {"date": "2026-12-12", "entryType": "lunch", "recipeId": "b", "recipe": {"id": "b", "name": "B", "tags": [], "orgURL": "https://www.ndr.de/x"}},
+         {"date": "2026-12-12", "entryType": "breakfast", "recipeId": "c", "recipe": {"id": "c", "name": "C", "tags": [], "orgURL": "https://www.chefkoch.de/x"}}]
+    m = {x.title: x.ndr for x in build_days(date(2026, 12, 12), 1, e, {}, date(2026, 12, 12))[0].meals}
+    assert m == {"A": True, "B": True, "C": False}
+
+
+def test_add_sources_laedt_nur_fehlende_nach():
+    import asyncio
+    from app.mealie import Mealie
+    m = Mealie("http://x", "t")
+    calls = []
+
+    async def fake(slug):
+        calls.append(slug)
+        if slug == "kaputt":
+            raise RuntimeError("boom")
+        return {"orgURL": "https://www.ndr.de/r" if slug == "ndr" else "https://chefkoch.de/r"}
+    m.recipe = fake
+    e = [{"recipe": {"slug": "ndr", "tags": []}}, {"recipe": {"slug": "ck", "tags": []}},
+         {"recipe": {"slug": "mit", "tags": [], "orgURL": None}},        # Feld vorhanden -> kein Abruf
+         {"recipe": {"slug": "tag", "tags": [{"name": "NDR"}]}},         # Tag reicht -> kein Abruf
+         {"recipe": {"slug": "kaputt", "tags": []}}, {"title": "Notiz"}, {"recipe": {"slug": "ndr", "tags": []}}]
+    asyncio.run(m.add_sources(e))
+    assert sorted(calls) == ["ck", "kaputt", "ndr"]  # ndr nur einmal
+    assert e[0]["recipe"]["orgURL"].endswith("ndr.de/r") and e[6]["recipe"]["orgURL"].endswith("ndr.de/r")
+    assert e[4]["recipe"]["orgURL"] is None
