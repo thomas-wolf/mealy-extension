@@ -140,3 +140,24 @@ def test_add_sources_laedt_nur_fehlende_nach():
     assert sorted(calls) == ["ck", "kaputt", "ndr"]  # ndr nur einmal
     assert e[0]["recipe"]["orgURL"].endswith("ndr.de/r") and e[6]["recipe"]["orgURL"].endswith("ndr.de/r")
     assert e[4]["recipe"]["orgURL"] is None
+
+
+def test_parse_minutes():
+    from app.week import parse_minutes as pm
+    assert pm("20 Min.") == 20 and pm("35 Minutes") == 35 and pm("45") == 45
+    assert pm("1 Hour 5 Minutes") == 65 and pm("1 Std 30 Min") == 90 and pm("PT1H20M") == 80 and pm("PT20M") == 20
+    assert pm("1,5 Stunden") == 90 and pm("2 hours") == 120
+    assert pm("") is None and pm(None) is None and pm("ein Weilchen") is None and pm("3 Äpfel") is None
+
+
+def test_schnelle_kueche():
+    from datetime import date
+    from app.week import build_days
+    def rec(i, name, time="", tags=()):
+        return {"date": "2026-12-12", "entryType": "dinner", "recipeId": i,
+                "recipe": {"id": i, "name": name, "totalTime": time, "tags": [{"name": t} for t in tags]}}
+    e = [rec("a", "A", "20 Minutes"), rec("b", "B", "21 Min."), rec("c", "C", "", ["QUICK"]), rec("d", "D", "2 Std", [" schnell "]),
+         rec("e", "E", ""), rec("f", "F", "0"),
+         {"date": "2026-12-12", "entryType": "dinner", "title": "Pizza essen", "text": "15 Min."}]
+    m = {x.title: x.quick for x in build_days(date(2026, 12, 12), 1, e, {}, date(2026, 12, 12))[0].meals}
+    assert m == {"A": True, "B": False, "C": True, "D": True, "E": False, "F": False, "Pizza essen": False}

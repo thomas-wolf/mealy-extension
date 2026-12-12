@@ -9,7 +9,7 @@ _DINNERS = [
     ("Bayerische Schinkennudeln", "30 Min."),
     ("Ofengemüse mit Feta und Kräuterquark", "50 Min."),
     None,  # kein Kochen
-    ("Spaghetti mit Zucchini-Zitronen-Soße", "25 Min."),
+    ("Spaghetti mit Zucchini-Zitronen-Soße", "20 Min."),
     ("Kürbissuppe mit Kernöl", "40 Min."),
     ("Linsen-Dal mit Reis", "35 Min."),
     ("Kartoffelgratin mit Feldsalat", "60 Min."),
@@ -39,7 +39,7 @@ def demo_entries(start: date, count: int) -> list[dict]:
                 "entryType": "dinner",
                 "recipeId": f"demo-{i}",
                 "recipe": {"id": f"demo-{i}", "name": title, "totalTime": time, "image": "demo",
-                           "tags": ([{"name": "Vorbereitung am Vortag"}] if i == 2 else []) + ([{"name": "NDR Ernährungsdocs"}] if i == 1 else []),
+                           "tags": ([{"name": "Vorbereitung am Vortag"}] if i == 2 else []) + ([{"name": "NDR Ernährungsdocs"}] if i == 1 else []) + ([{"name": "Schnell"}] if i == 5 else []),
                            **({"orgURL": "https://www.ndr.de/ratgeber/gesundheit/rezept-demo,rezept1.html"} if i == 4 else {})},
                 "_demo_image": i,
             }

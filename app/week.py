@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from urllib.parse import urlparse
 
 from dataclasses import dataclass, field
@@ -25,12 +26,48 @@ ENTRY_TYPES = {
 
 # Rezepte mit einem dieser Tags brauchen Vorbereitung am Vortag (Marinieren, Einweichen, Teig ...)
 NDR_TAGS = frozenset(t.strip().lower() for t in os.getenv("NDR_TAGS", "NDR,NDR Ernährungsdocs,Ernährungsdocs").split(",") if t.strip())
+QUICK_TAGS = frozenset(t.strip().lower() for t in os.getenv("SCHNELL_TAGS", "Quick,Schnell").split(",") if t.strip())
+QUICK_MAX_MIN = int(os.getenv("SCHNELL_MINUTEN", "20") or 20)
+
+
+def parse_minutes(text) -> int | None:
+    """Gesamtzeit aus Mealie als Minuten. Versteht "20 Min.", "35 Minutes", "1 Hour 5 Minutes", "1 Std 30", "PT1H20M", "45".
+    Leer oder nicht lesbar: None (dann gilt das Rezept nicht als schnell)."""
+    t = str(text or "").strip().lower()
+    if not t:
+        return None
+    m = re.fullmatch(r"p(?:t)?(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:\d+s)?", t)  # ISO 8601
+    if m and any(m.groups()):
+        d, h, mi = (int(x or 0) for x in m.groups())
+        return d * 1440 + h * 60 + mi
+    if re.fullmatch(r"\d+", t):
+        return int(t)
+    total, found = 0, False
+    for num, unit in re.findall(r"(\d+(?:[.,]\d+)?)\s*([a-zäöü.]*)", t):
+        n = float(num.replace(",", "."))
+        if unit.startswith(("h", "std", "stu")):
+            total += n * 60
+        elif unit.startswith(("d", "tag")):
+            total += n * 1440
+        elif unit == "" or unit.startswith("m"):
+            total += n
+        else:
+            return None
+        found = True
+    return round(total) if found else None
+
+
 NDR_HOST = "ndr.de"  # Rückfall: Original-Link des Rezepts zeigt auf ndr.de
 
 
 def is_ndr_url(url) -> bool:
     host = (urlparse(str(url or "").strip()).hostname or "").lower()
     return host == NDR_HOST or host.endswith("." + NDR_HOST)
+
+
+def _is_quick_time(text: str) -> bool:
+    mins = parse_minutes(text)
+    return mins is not None and 0 < mins <= QUICK_MAX_MIN
 
 
 PREP_TAGS = frozenset(t.strip().lower() for t in os.getenv("VORTAG_TAGS", "Vorbereitung am Vortag,Vortag").split(",") if t.strip())
@@ -61,6 +98,7 @@ class Meal:
     portions: str = ""  # z. B. "4 Portionen", nur wenn vom Rezept abweichend
     prep: bool = False  # Rezept trägt den Vortag-Tag
     ndr: bool = False  # Rezept trägt den NDR-Tag
+    quick: bool = False  # Schnelle Küche: Tag Quick/Schnell oder Gesamtzeit <= QUICK_MAX_MIN
     has_image: bool = False
     demo_image: int | None = None
     _order: int = 0
@@ -113,6 +151,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         portions=portions,
         prep=bool(tags & PREP_TAGS),
         ndr=bool(tags & NDR_TAGS) or is_ndr_url(recipe.get("orgURL")),
+        quick=bool(rid) and (bool(tags & QUICK_TAGS) or _is_quick_time(time)),
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),
         _order=order,

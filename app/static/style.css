@@ -190,10 +190,14 @@ a.rlink:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; b
 /* Vorbereitung am Vortag */
 .prep-next { margin: .5rem 0 0; padding: .35rem .6rem; border-left: 4px solid var(--yolk); background: color-mix(in srgb, var(--yolk) 18%, transparent); border-radius: 0 .4rem .4rem 0; font-weight: 600; font-size: .9rem; }
 .prep-badge { margin: 0 0 .2rem; font-size: .8rem; font-weight: 600; color: var(--accent); }
-/* NDR-Rezepte: kleine blaue Marke unter dem Titel */
-.ndr-badge { margin: 0 0 .2rem; align-self: flex-start; padding: .05rem .5rem; border-radius: 99rem; background: #1f5fa8; color: #fff; font-size: .75rem; font-weight: 700; letter-spacing: .01em; }
+/* Marken unter dem Titel: NDR (blau), Schnelle Küche (grün) */
+.badges { margin: 0 0 .2rem; display: flex; flex-wrap: wrap; gap: .3rem; }
+.ndr-badge, .quick-badge { padding: .05rem .5rem; border-radius: 99rem; font-size: .75rem; font-weight: 700; letter-spacing: .01em; }
+.ndr-badge { background: #1f5fa8; color: #fff; }
+.quick-badge { background: #1b7a43; color: #fff; }
 html.theme-dark .ndr-badge { background: #6aa8ea; color: #07213f; }
-@media (prefers-color-scheme: dark) { html.theme-auto .ndr-badge { background: #6aa8ea; color: #07213f; } }
-@media print { .ndr-badge { background: none; color: #000; border: 1.5px solid #000; -webkit-print-color-adjust: exact; } }
+html.theme-dark .quick-badge { background: #6fd19a; color: #06301a; }
+@media (prefers-color-scheme: dark) { html.theme-auto .ndr-badge { background: #6aa8ea; color: #07213f; } html.theme-auto .quick-badge { background: #6fd19a; color: #06301a; } }
+@media print { .ndr-badge, .quick-badge { background: none; color: #000; border: 1.5px solid #000; -webkit-print-color-adjust: exact; } }
 .controls a.active { font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
 @media print { .prep-next { border-left-color: #000; background: none; } }
