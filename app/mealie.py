@@ -55,14 +55,13 @@ class Mealie:
         Nur für Rezepte ohne NDR-Tag und ohne orgURL-Feld; Rezepte sind 5 Minuten zwischengespeichert.
         Fehler beim Nachladen sind egal: Dann fehlt nur die NDR-Marke.
         """
-        from .week import NDR_TAGS
+        from .week import NDR_TAGS, labels
 
         def todo(e: dict) -> bool:
             rec = e.get("recipe")
             if not isinstance(rec, dict) or not rec.get("slug") or "orgURL" in rec:
                 return False
-            tags = {str(t.get("name", "")).strip().lower() for t in (rec.get("tags") or []) if isinstance(t, dict)}
-            return not (tags & NDR_TAGS)
+            return not (labels(rec) & NDR_TAGS)
 
         pending = [e for e in entries if todo(e)]
         slugs = list(dict.fromkeys(e["recipe"]["slug"] for e in pending))

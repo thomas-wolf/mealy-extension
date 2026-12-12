@@ -65,6 +65,14 @@ def is_ndr_url(url) -> bool:
     return host == NDR_HOST or host.endswith("." + NDR_HOST)
 
 
+def labels(recipe: dict) -> set[str]:
+    """Namen aller Tags und Kategorien eines Rezepts (klein geschrieben): Mealie trennt beides, die Marken gelten für beides."""
+    out = set()
+    for key in ("tags", "recipeCategory"):
+        out |= {str(t.get("name", "")).strip().lower() for t in (recipe.get(key) or []) if isinstance(t, dict)}
+    return out
+
+
 def _is_quick_time(text: str) -> bool:
     mins = parse_minutes(text)
     return mins is not None and 0 < mins <= QUICK_MAX_MIN
@@ -139,7 +147,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
     time = str(recipe.get("totalTime") or "").strip()
     rid = raw.get("recipeId") or recipe.get("id")
     portions = portions_text(recipe.get("recipeServings"), raw.get("recipeScale"))
-    tags = {str(t.get("name", "")).strip().lower() for t in (recipe.get("tags") or []) if isinstance(t, dict)}
+    tags = labels(recipe)
     return d, Meal(
         kind=kind,
         kind_label=label,

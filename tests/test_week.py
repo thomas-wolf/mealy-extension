@@ -161,3 +161,15 @@ def test_schnelle_kueche():
          {"date": "2026-12-12", "entryType": "dinner", "title": "Pizza essen", "text": "15 Min."}]
     m = {x.title: x.quick for x in build_days(date(2026, 12, 12), 1, e, {}, date(2026, 12, 12))[0].meals}
     assert m == {"A": True, "B": False, "C": True, "D": True, "E": False, "F": False, "Pizza essen": False}
+
+
+def test_marken_auch_ueber_kategorien():
+    from datetime import date
+    from app.week import build_days
+    r = {"id": "a", "name": "Gyros", "tags": [], "recipeCategory": [{"name": "Schnell"}, {"name": "Fisch"}]}
+    q = {"id": "b", "name": "Linsen", "tags": [], "recipeCategory": [{"name": "NDR Ernährungsdocs"}, {"name": "Vortag"}]}
+    e = [{"date": "2026-12-16", "entryType": "dinner", "recipeId": "a", "recipe": r},
+         {"date": "2026-12-16", "entryType": "lunch", "recipeId": "b", "recipe": q}]
+    m = {x.title: x for x in build_days(date(2026, 12, 16), 1, e, {}, date(2026, 12, 16))[0].meals}
+    assert m["Gyros"].quick and not m["Gyros"].ndr
+    assert m["Linsen"].ndr and m["Linsen"].prep and not m["Linsen"].quick
