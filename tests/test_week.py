@@ -79,3 +79,19 @@ def test_demo_image_and_missing_image():
     c = TestClient(app)
     assert c.get("/img/demo-3").headers["content-type"].startswith("image/svg")
     assert c.get("/img/demo-x").status_code == 404
+
+
+def test_vortag_hint_and_badge():
+    from datetime import date
+    from app.week import build_days
+    e = [{"date": "2026-12-13", "entryType": "dinner", "recipeId": "r",
+          "recipe": {"id": "r", "name": "Lachs", "tags": [{"name": "Vortag"}]}},
+         {"date": "2026-12-13", "entryType": "dinner", "recipeId": "q", "recipe": {"id": "q", "name": "Suppe", "tags": []}}]
+    days = build_days(date(2026, 12, 12), 2, e, {}, date(2026, 12, 12))
+    assert days[0].prep_next == ["Lachs"]  # Samstag: für morgen vorbereiten
+    assert days[1].prep_next == [] and any(m.prep for m in days[1].meals)
+    # in der Vergangenheit kein Hinweis mehr
+    assert build_days(date(2026, 12, 12), 2, e, {}, date(2026, 12, 14))[0].prep_next == []
+    # Tag-Schreibweise egal
+    e[0]["recipe"]["tags"] = [{"name": " vortag "}]
+    assert build_days(date(2026, 12, 12), 2, e, {}, date(2026, 12, 12))[0].prep_next == ["Lachs"]

@@ -1,6 +1,8 @@
 """Aufbereitung der Wochenansicht: Mealie-Einträge -> Tage mit Gerichten (ohne Netzwerk, gut testbar)."""
 from __future__ import annotations
 
+import os
+
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -18,6 +20,10 @@ ENTRY_TYPES = {
     "snack": ("Snack", 5),
     "drink": ("Getränk", 6),
 }
+
+
+# Rezepte mit einem dieser Tags brauchen Vorbereitung am Vortag (Marinieren, Einweichen, Teig ...)
+PREP_TAGS = frozenset(t.strip().lower() for t in os.getenv("VORTAG_TAGS", "Vortag").split(",") if t.strip())
 
 
 def portions_text(servings, scale) -> str:
@@ -43,6 +49,7 @@ class Meal:
     recipe_id: str | None = None
     slug: str | None = None  # für den Link nach Mealie
     portions: str = ""  # z. B. "4 Portionen", nur wenn vom Rezept abweichend
+    prep: bool = False  # Rezept trägt den Vortag-Tag
     has_image: bool = False
     demo_image: int | None = None
     _order: int = 0
@@ -60,6 +67,7 @@ class Day:
     meals: list[Meal] = field(default_factory=list)
     shop: str | None = None
     skip: bool = False  # Mahlzeiten dieses Tages nicht in die Einkaufsliste
+    prep_next: list[str] = field(default_factory=list)  # Gerichte von morgen, die heute vorbereitet werden müssen
 
 
 def monday_of(d: date) -> date:
@@ -82,6 +90,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
     time = str(recipe.get("totalTime") or "").strip()
     rid = raw.get("recipeId") or recipe.get("id")
     portions = portions_text(recipe.get("recipeServings"), raw.get("recipeScale"))
+    tags = {str(t.get("name", "")).strip().lower() for t in (recipe.get("tags") or []) if isinstance(t, dict)}
     return d, Meal(
         kind=kind,
         kind_label=label,
@@ -91,6 +100,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         recipe_id=str(rid) if rid else None,
         slug=(recipe.get("slug") or None) if rid else None,
         portions=portions,
+        prep=bool(tags & PREP_TAGS),
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),
         _order=order,
@@ -107,6 +117,8 @@ def build_days(start: date, count: int, entries: list[dict], shopping: dict[str,
     for i in range(count):
         d = start + timedelta(days=i)
         meals = sorted(by_day.get(d, []), key=lambda m: m._order)
+        # Hinweis für heute: Was morgen gekocht wird, braucht Vorbereitung (nur heute und später)
+        prep_next = [] if d < today else list(dict.fromkeys(m.title for m in by_day.get(d + timedelta(days=1), []) if m.prep))
         days.append(
             Day(
                 date=d,
@@ -119,6 +131,7 @@ def build_days(start: date, count: int, entries: list[dict], shopping: dict[str,
                 meals=meals,
                 shop=shopping.get(d.isoformat()),
                 skip=d.isoformat() in skip,
+                prep_next=prep_next,
             )
         )
     return days

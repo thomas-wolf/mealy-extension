@@ -16,7 +16,7 @@
       <a href="{{ prev_url }}">Zurück</a>
       <a href="{{ today_url }}">Heute</a>
       <a href="{{ next_url }}">Weiter</a>
-      <a href="{{ toggle_days_url }}">{{ toggle_days_label }}</a>
+      {% for label, url, active in modes %}<a href="{{ url }}"{% if active %} class="active" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
       <button type="button" onclick="window.print()">Drucken</button>
     </nav>
     {% endif %}
@@ -47,6 +47,7 @@
           {% endif %}
           {% if m.kind != 'dinner' or d.meals|length > 1 %}<p class="kind">{{ m.kind_label }}</p>{% endif %}
           <h2>{% if recipe_base and m.slug %}<a class="rlink" href="{{ recipe_base.replace('{slug}', m.slug) }}" target="_blank" rel="noopener" title="Rezept in Mealie öffnen">{{ m.title }}</a>{% else %}{{ m.title }}{% endif %}</h2>
+          {% if m.prep %}<p class="prep-badge">Am Vortag vorbereiten</p>{% endif %}
           {% if m.note %}<p class="note">{{ m.note }}</p>{% endif %}
           {% if m.time or m.portions %}<p class="time">{{ [m.time, m.portions]|select|join(" · ") }}</p>{% endif %}
         </section>
@@ -55,6 +56,7 @@
         <p class="free">{% if d.is_today %}Heute bleibt die Küche kalt.{% else %}Kein Kochen geplant{% endif %}</p>
       {% endif %}
 
+      {% if d.prep_next %}<p class="prep-next">Für morgen vorbereiten: {{ d.prep_next|join(', ') }}</p>{% endif %}
       {% if d.skip and not kiosk %}<p class="noshop">Nicht auf der Einkaufsliste</p>{% endif %}
       {% if d.shop %}<p class="shop"><span class="dot" aria-hidden="true"></span>Einkauf {{ 'im Supermarkt' if d.shop == 'Supermarkt' else 'bei ' ~ d.shop }}</p>{% endif %}
     </article>

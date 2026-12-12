@@ -59,26 +59,37 @@ async def index():
     return RedirectResponse("/woche")
 
 
+MODES = {"7": ("7 Tage", 7), "woche": ("Woche", 7), "14": ("14 Tage", 14)}
+
+
 @app.get("/woche", response_class=HTMLResponse)
-async def woche(request: Request, start: str | None = None, days: int = 7, kiosk: int = 0, theme: str = "auto", demo_mode: int = 0, bilder: int = 1):
+async def woche(request: Request, start: str | None = None, modus: str | None = None, days: int = 7, kiosk: int = 0, theme: str = "auto", demo_mode: int = 0, bilder: int = 1):
+    """Ansichten: "7" = nächste sieben Tage ab heute (Standard), "woche" = Kalenderwoche Mo-So (zum Ausdrucken
+    für den Kühlschrank), "14" = nächste zwei Wochen. `days=14` (alter Parameter) bedeutet modus=14."""
     today = date.today()
-    days = 14 if days >= 14 else 7
-    # Kiosk: rollierend ab heute. Sonst: Kalenderwoche (Mo-So), damit der Ausdruck an den Kühlschrank passt.
-    default_start = today if kiosk else monday_of(today)
+    if modus not in MODES:
+        modus = "14" if days >= 14 else "7"
+    days = MODES[modus][1]
+    default_start = monday_of(today) if modus == "woche" else today
     first = parse_date(start, default_start)
     use_demo = FORCE_DEMO or bool(demo_mode) or request.query_params.get("demo") == "1"
     error = None
     if use_demo:
-        entries, shopping = demo.demo_entries(first, days), demo.demo_shopping(first)
+        entries, shopping = demo.demo_entries(first, days + 1), demo.demo_shopping(first)
     else:
         shopping = shopping_for(first, days)
         try:
-            entries = await mealie.mealplan(first, first + timedelta(days=days - 1))
+            # einen Tag mehr holen: Der Hinweis "für morgen vorbereiten" am letzten Tag braucht den Folgetag
+            entries = await mealie.mealplan(first, first + timedelta(days=days))
         except MealieError as e:
             entries, error = [], str(e)
     skip = set() if use_demo else schedule.skipped_days(schedule.load(SHOPPING_FILE))
     day_list = build_days(first, days, entries, shopping, today, skip)
-    nav = lambda d, n=days: f"/woche?start={d.isoformat()}&days={n}" + ("&demo=1" if use_demo else "")  # noqa: E731
+    demo_q = "&demo=1" if use_demo else ""
+
+    def nav(d, m=modus):
+        return f"/woche?modus={m}" + (f"&start={d.isoformat()}" if d else "") + demo_q
+
     ctx = {
         "days": day_list,
         "label": range_label(day_list),
@@ -90,9 +101,8 @@ async def woche(request: Request, start: str | None = None, days: int = 7, kiosk
         "recipe_base": "" if (kiosk or use_demo or not MEALIE_PUBLIC_URL) else MEALIE_PUBLIC_URL + MEALIE_RECIPE_PATH,
         "prev_url": nav(first - timedelta(days=days)),
         "next_url": nav(first + timedelta(days=days)),
-        "today_url": nav(default_start if not kiosk else today),
-        "toggle_days_url": nav(first, 14 if days == 7 else 7),
-        "toggle_days_label": "14 Tage" if days == 7 else "7 Tage",
+        "today_url": nav(None),
+        "modes": [(label, nav(None, key), key == modus) for key, (label, _) in MODES.items()],
         "weeks_rows": 2 if days == 14 else 1,
         "stores": schedule.STORES,
         "wd_names": schedule.WD,

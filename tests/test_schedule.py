@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
 
@@ -153,3 +153,27 @@ def test_recipe_links_and_menu_distinguished(tmp_path, monkeypatch):
     assert "raspi:9925" not in c.get("/woche?start=2026-12-07&kiosk=1").text  # Kiosk: keine Links
     monkeypatch.setattr(main, "MEALIE_PUBLIC_URL", "")
     assert "/g/home/r/" not in c.get("/woche?start=2026-12-07").text  # ohne URL keine Links
+
+
+def test_view_modes_and_vortag_in_page(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "SHOPPING_FILE", tmp_path / "s.json")
+    seen = []
+
+    async def plan(first, last):
+        seen.append((first, last))
+        return []
+
+    monkeypatch.setattr(main.mealie, "mealplan", plan)
+    c = TestClient(main.app)
+    today = date.today()
+    c.get("/woche")
+    assert seen[-1] == (today, today + timedelta(days=7))  # 7 Tage ab heute (+1 Tag für den Vortag-Hinweis)
+    c.get("/woche?modus=woche")
+    assert seen[-1][0] == today - timedelta(days=today.weekday())
+    c.get("/woche?modus=14")
+    assert seen[-1] == (today, today + timedelta(days=14))
+    c.get("/woche?days=14")  # alter Parameter
+    assert seen[-1][1] == today + timedelta(days=14)
+    page = c.get("/woche").text
+    assert 'aria-current="page">7 Tage' in page and ">Woche<" in page and ">14 Tage<" in page
+    assert "Für morgen vorbereiten" in c.get("/woche?demo=1").text  # Demo enthält ein Vortag-Rezept

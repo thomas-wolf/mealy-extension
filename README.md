@@ -24,6 +24,10 @@ Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, mit kleinen F
 
 5. Keep-Export (optional, später): `KEEP_USER` (Google-Adresse) und `KEEP_MASTER_TOKEN` in `~/config/.env` eintragen, Container neu starten. Das Token nie in Chat oder Repo.
 
+## Ansichten und Vorbereitung am Vortag
+- `/woche` zeigt standardmäßig die **nächsten sieben Tage ab heute** (auch im Kiosk). Oben umschalten auf **Woche** (Kalenderwoche Mo–So, gut für den Ausdruck an den Kühlschrank) oder **14 Tage** (ab heute). Der alte Parameter `?days=14` geht weiter. Direkt: `/woche?modus=7|woche|14`.
+- **Vortag-Hinweis:** Rezepte, die in Mealie den Tag (Schlagwort) `Vortag` tragen, zeigen am Gericht „Am Vortag vorbereiten“. Am Tag davor steht in der Kachel „Für morgen vorbereiten: …“. Das gilt auch im Kiosk und im Druck. Andere Tags (etwa `Marinieren`, `Einweichen`) stellst du mit `VORTAG_TAGS=Vortag,Marinieren` ein, durch Komma getrennt, Groß- und Kleinschreibung egal.
+
 ## Links nach Mealie
 `MEALIE_PUBLIC_URL` (z. B. `https://raspi:9925`) macht Rezeptnamen und Bilder in der Wochenansicht zu Links nach Mealie (neuer Tab, nicht im Kiosk). Der Pfad ist `MEALIE_RECIPE_PATH`, Standard `/g/home/r/{slug}` (Gruppenname `home`).
 
