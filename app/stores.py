@@ -16,6 +16,9 @@ DEFAULT_LAYOUTS: dict[str, list[str]] = {
     "Aldi": [c.METZGER, c.OBST, c.FRISCHE, c.FISCH, c.MILCH, c.MILCHPROD, c.KAESE, c.EIER, c.REIS, c.NUDELN, c.KONSERVEN, c.ASIA, c.OEL,
              c.GEWUERZE, c.NUESSE, c.FRUEHSTUECK, c.BACKEN, c.MUESLI, c.TOAST, c.TK],
 }
+# REWE Online: Lieferung, kein Rundgang. Gleiche Gruppierung wie bei Edeka, aber Fleisch kommt auch von REWE (kein Metzger).
+DEFAULT_LAYOUTS["REWE Online"] = list(DEFAULT_LAYOUTS["Edeka"])
+RELABEL = {"rewe online": {c.METZGER: "Fleisch"}}
 ALIASES = {"supermarkt": "Edeka"}  # im Speiseplan heißt der Laden "Supermarkt"
 
 
@@ -36,3 +39,8 @@ def layout_for(store: str, layouts: dict[str, list[str]] | None = None) -> list[
         if key.lower() == name.lower():
             return order
     return []
+
+
+def relabel(store: str, label: str) -> str:
+    """Überschrift der Abteilung im jeweiligen Laden (z. B. "Beim Metzger" heißt online "Fleisch")."""
+    return RELABEL.get(store.lower(), {}).get(label, label)

@@ -53,6 +53,7 @@ Annahme zur Mealie-API: `GET /api/households/mealplans?start_date&end_date` und 
 ## Einkaufsliste: Regeln und eigene Anpassungen
 - Zutaten mit Häkchen „verfügbar" in Mealie sowie Salz, Pfeffer und Wasser stehen nie auf der Liste.
 - Jede Zutat kommt auf den letzten Einkaufstag am oder vor dem Kochtag. Hält sie kürzer als der Abstand, gibt es eine Warnung.
+- **REWE Online** ist als dritter Laden wählbar (Tagesmenü und feste Wochentage), aber nie vorbelegt: Es gilt nur, wo du ihn ausdrücklich einträgst. Die Liste ist wie bei Edeka gruppiert, Fleisch heißt dort „Fleisch“ statt „Beim Metzger“. Jede Position hat einen Link „bei REWE suchen“ (öffnet die REWE-Suche in einem neuen Tab, im Druck und nach „Hab ich schon“ ausgeblendet). Die Such-Adresse stellst du bei Bedarf mit `REWE_SUCHE_URL` ein, `{q}` ist der Suchbegriff (Vorgabe `https://www.rewe.de/suche/produkte?search={q}`). Eine automatische Übergabe in den REWE-Warenkorb gibt es nicht.
 - Fleisch steht in einem eigenen Block „Beim Metzger", der Rest nach dem Rundgang des Ladens („Supermarkt" = Edeka-Reihenfolge, Aldi = Entwurf).
 - Eigene Werte in `speiseplan-data/` (alle optional): `haltbarkeit.json` (`{"namensteil": tage}`), `abteilungen.json`
   (`{"namensteil": "Abteilung"}`), `laeden.json` (`{"Aldi": ["Obst/Gemüse/Salat", "..."]}`).

@@ -55,7 +55,7 @@
           <li class="{% if l.warnings %}flag{% endif %}{% if l.have %} have{% endif %}" data-text="{{ l.text() }}">
             <button type="button" class="box" role="checkbox" aria-checked="{{ 'true' if l.have else 'false' }}"
                     aria-label="Hab ich schon: {{ l.food }}"{% if s.trip and not demo %} data-day="{{ s.trip.day.isoformat() }}" data-food="{{ l.food }}"{% else %} disabled{% endif %}></button>
-            <span class="what">{{ l.text() }}</span>
+            <span class="what">{{ l.text() }}{% if s.trip and s.trip.store == 'REWE Online' %} <a class="rsearch" href="{{ rewe_url(l.food) }}" target="_blank" rel="noopener" aria-label="{{ l.food }} bei REWE suchen">bei REWE suchen</a>{% endif %}</span>
             <span class="for">{{ l.recipes | join(", ") }}</span>
           </li>
           {% endfor %}

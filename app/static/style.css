@@ -201,3 +201,9 @@ html.theme-dark .quick-badge { background: #6fd19a; color: #06301a; }
 @media print { .ndr-badge, .quick-badge { background: none; color: #000; border: 1.5px solid #000; -webkit-print-color-adjust: exact; } }
 .controls a.active { font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
 @media print { .prep-next { border-left-color: #000; background: none; } }
+
+/* REWE Online: Suchlink je Position */
+.rsearch { margin-left: .4rem; font-size: .8rem; font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: .15em; }
+.rsearch:hover { color: var(--ink); }
+.have .rsearch { display: none; }
+@media print { .rsearch { display: none !important; } }

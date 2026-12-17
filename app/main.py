@@ -26,6 +26,7 @@ MEALIE_URL = os.getenv("MEALIE_URL", "http://mealie:9000")
 MEALIE_TOKEN = os.getenv("MEALIE_TOKEN", "")
 FORCE_DEMO = os.getenv("DEMO", "") == "1"
 MEALIE_RECIPE_PATH = os.getenv("MEALIE_RECIPE_PATH", "/g/home/r/{slug}")  # Pfad eines Rezepts in der Mealie-Oberfläche
+REWE_SEARCH_URL = os.getenv("REWE_SUCHE_URL", "https://www.rewe.de/suche/produkte?search={q}")  # Suche im REWE-Onlineshop, {q} = Suchbegriff
 MEALIE_PUBLIC_URL = os.getenv("MEALIE_PUBLIC_URL", "").rstrip("/")  # z. B. https://raspi:9925, für Links zu Rezepten
 SHOPPING_FILE = Path(os.getenv("SHOPPING_FILE", "/data/shopping.json"))
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))  # optionale Überschreibungen: haltbarkeit.json, abteilungen.json, laeden.json
@@ -129,6 +130,11 @@ async def img(recipe_id: str):
     return Response(body, media_type=ctype, headers={"Cache-Control": "public, max-age=86400"})
 
 
+def rewe_url(food: str) -> str:
+    from urllib.parse import quote
+    return REWE_SEARCH_URL.replace("{q}", quote(food))
+
+
 def _tables():
     """Standardwerte plus eigene Überschreibungen aus /data (fehlende Dateien = Standard)."""
     shelf = {**shelf_life.DEFAULT_DAYS, **shelf_life.load_overrides(DATA_DIR / "haltbarkeit.json")}
@@ -180,6 +186,9 @@ async def compute_lists(first: date, days: int, use_demo: bool):
     for tl in plan.trips:
         order = stores.layout_for(tl.trip.store, layouts) if tl.trip else []
         lines = pl.order_lines(tl.lines, order)
+        if tl.trip:
+            for line in lines:
+                line.label = stores.relabel(tl.trip.store, line.label)
         groups: list[tuple[str, list[pl.Line]]] = []
         for line in lines:
             if groups and groups[-1][0] == line.label:
@@ -206,7 +215,7 @@ async def einkauf(request: Request, start: str | None = None, days: int = 14):
     from .week import WEEKDAYS, MONTHS
     ctx = {"sections": sections, "warnings": plan.warnings, "skipped": plan.skipped_on_hand, "error": error, "demo": use_demo,
            "weekdays": WEEKDAYS, "months": MONTHS, "start": first, "days": days,
-           "no_trips": not trips, "keep_enabled": keep_export.configured()}
+           "no_trips": not trips, "keep_enabled": keep_export.configured(), "rewe_url": rewe_url}
     return templates.TemplateResponse(request, "einkauf.html", ctx)
 
 

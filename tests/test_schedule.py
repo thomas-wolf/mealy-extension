@@ -177,3 +177,37 @@ def test_view_modes_and_vortag_in_page(tmp_path, monkeypatch):
     page = c.get("/woche").text
     assert 'aria-current="page">7 Tage' in page and ">Woche<" in page and ">14 Tage<" in page
     assert "Für morgen vorbereiten" in c.get("/woche?demo=1").text  # Demo enthält ein Vortag-Rezept
+
+
+def test_rewe_online_nie_vorausgewaehlt(tmp_path, monkeypatch):
+    from app import main, schedule
+    assert "REWE Online" in schedule.STORES
+    monkeypatch.setattr(main, "SHOPPING_FILE", tmp_path / "s.json")  # leer: nichts gespeichert
+    monkeypatch.setattr(main, "DATA_DIR", tmp_path)
+    c = TestClient(main.app)
+
+    async def no_entries(*a, **k):
+        return []
+    monkeypatch.setattr(main.mealie, "mealplan", no_entries)
+    t = c.get("/woche").text
+    assert "REWE Online" in t  # wählbar ...
+    assert "selected" not in t.split("Feste Einkaufstage")[1].split("</details>")[0]  # ... aber in keinem Wochentag vorbelegt
+    assert " checked" not in t.split('id="daymenu"')[1].split("</dialog>")[0]  # und im Tagesmenü nichts angekreuzt
+    # nur auf ausdrückliche Wahl wird er gespeichert und angenommen
+    assert c.post("/api/einkauf", json={"date": "2026-12-19", "store": "REWE Online"}).status_code == 200
+    assert schedule.store_on(schedule.load(tmp_path / "s.json"), date(2026, 12, 19)) == "REWE Online"
+    assert schedule.store_on(schedule.load(tmp_path / "s.json"), date(2026, 12, 20)) is None
+
+
+def test_einkauf_rewe_online_mit_suchlink(monkeypatch):
+    from app import demo, main
+    start = date.today()
+    monkeypatch.setattr(demo, "demo_shopping", lambda s: {s.isoformat(): "REWE Online"})
+    t = TestClient(main.app).get(f"/einkauf?demo=1&start={start.isoformat()}&days=14").text
+    assert "REWE Online" in t and 'class="rsearch"' in t and "https://www.rewe.de/suche/produkte?search=" in t
+    assert "bei REWE suchen" in t
+    assert "Beim Metzger" not in t and "Hackfleisch" in t and ">Fleisch<" in t  # kein Metzger beim Online-Einkauf
+    # bei anderen Läden keine REWE-Links, Metzger bleibt
+    monkeypatch.setattr(demo, "demo_shopping", lambda s: {s.isoformat(): "Aldi"})
+    t2 = TestClient(main.app).get(f"/einkauf?demo=1&start={start.isoformat()}&days=14").text
+    assert 'class="rsearch"' not in t2 and "Beim Metzger" in t2

@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-STORES = ["Aldi", "Supermarkt"]
+STORES = ["Aldi", "Supermarkt", "REWE Online"]  # REWE Online nur auf ausdrückliche Wahl, nie als Vorgabe
 
 
 def _is_date(s: str) -> bool:
