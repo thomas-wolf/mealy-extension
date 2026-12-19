@@ -31,7 +31,7 @@ Drucken: Seite öffnen, „Drucken“ (A4 quer, schwarz auf weiß, mit kleinen F
 - **Vortag-Hinweis:** Rezepte, die in Mealie das Schlagwort (Tag oder Kategorie) `Vorbereitung am Vortag` tragen (`Vortag` geht auch), zeigen am Gericht „Am Vortag vorbereiten“. Am Tag davor steht in der Kachel „Für morgen vorbereiten: …“. Das gilt auch im Kiosk und im Druck. Andere Tags (etwa `Marinieren`, `Einweichen`) stellst du mit `VORTAG_TAGS=Vorbereitung am Vortag,Marinieren` ein (ersetzt die Vorgabe), durch Komma getrennt, Groß- und Kleinschreibung egal.
 
 ## Links nach Mealie
-`MEALIE_PUBLIC_URL` (z. B. `https://raspi:9925`) macht Rezeptnamen und Bilder in der Wochenansicht zu Links nach Mealie (neuer Tab, nicht im Kiosk). Der Pfad ist `MEALIE_RECIPE_PATH`, Standard `/g/home/r/{slug}` (Gruppenname `home`).
+Rezeptnamen und Bilder in der Wochenansicht sind Links nach Mealie (neuer Tab, nicht im Kiosk). Mit `MEALIE_PUBLIC_PORT` (z. B. `9925`) übernimmt der Link den Hostnamen, unter dem du die Seite geöffnet hast: `http://raspi:8090` führt zu `https://raspi:9925`, `http://raspi.local:8090` zu `https://raspi.local:9925` (wichtig für Geräte, die nur `.local` auflösen, etwa Android; Caddy muss beide Namen bedienen). Alternativ legt `MEALIE_PUBLIC_URL` (z. B. `https://raspi:9925`) eine feste Adresse fest, sie hat Vorrang. Der Pfad ist `MEALIE_RECIPE_PATH`, Standard `/g/home/r/{slug}` (Gruppenname `home`).
 
 ## Hab ich schon
 Auf `/einkauf` hakst du eine Position mit dem Kästchen ab: „Hab ich schon“. Sie wird durchgestrichen, bleibt auf allen Geräten abgehakt (gespeichert in `speiseplan-data/vorhanden.json`, alte Tage räumt die App nach 7 Tagen weg) und fehlt beim Kopieren und beim Export nach Keep. Nochmal anklicken nimmt den Haken zurück.

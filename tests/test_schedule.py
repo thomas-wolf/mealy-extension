@@ -211,3 +211,29 @@ def test_einkauf_rewe_online_mit_suchlink(monkeypatch):
     monkeypatch.setattr(demo, "demo_shopping", lambda s: {s.isoformat(): "Aldi"})
     t2 = TestClient(main.app).get(f"/einkauf?demo=1&start={start.isoformat()}&days=14").text
     assert 'class="rsearch"' not in t2 and "Beim Metzger" in t2
+
+
+def test_rezeptlink_folgt_dem_aufgerufenen_hostnamen(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "SHOPPING_FILE", tmp_path / "s.json")
+    monkeypatch.setattr(main, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(main, "MEALIE_PUBLIC_URL", "")
+    monkeypatch.setattr(main, "MEALIE_PUBLIC_PORT", "9925")
+
+    async def one(*a, **k):
+        d = date.today().isoformat()
+        return [{"date": d, "entryType": "dinner", "recipeId": "r", "recipe": {"id": "r", "name": "Linsen", "slug": "linsen", "tags": []}}]
+    monkeypatch.setattr(main.mealie, "mealplan", one)
+    monkeypatch.setattr(main.mealie, "add_sources", lambda e: _noop())
+    c = TestClient(main.app)
+    assert 'href="https://raspi.local:9925/g/home/r/linsen"' in c.get("/woche", headers={"host": "raspi.local:8090"}).text
+    assert 'href="https://raspi:9925/g/home/r/linsen"' in c.get("/woche", headers={"host": "raspi:8090"}).text
+    assert "/g/home/r/linsen" not in c.get("/woche?kiosk=1", headers={"host": "raspi.local:8090"}).text
+    monkeypatch.setattr(main, "MEALIE_PUBLIC_URL", "https://mealie.example:1234")  # fester Wert hat Vorrang
+    assert 'href="https://mealie.example:1234/g/home/r/linsen"' in c.get("/woche", headers={"host": "raspi.local:8090"}).text
+    monkeypatch.setattr(main, "MEALIE_PUBLIC_URL", "")
+    monkeypatch.setattr(main, "MEALIE_PUBLIC_PORT", "")  # nichts eingestellt: keine Links
+    assert "/g/home/r/linsen" not in c.get("/woche", headers={"host": "raspi.local:8090"}).text
+
+
+async def _noop():
+    return None

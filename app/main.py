@@ -27,7 +27,8 @@ MEALIE_TOKEN = os.getenv("MEALIE_TOKEN", "")
 FORCE_DEMO = os.getenv("DEMO", "") == "1"
 MEALIE_RECIPE_PATH = os.getenv("MEALIE_RECIPE_PATH", "/g/home/r/{slug}")  # Pfad eines Rezepts in der Mealie-Oberfläche
 REWE_SEARCH_URL = os.getenv("REWE_SUCHE_URL", "https://www.rewe.de/suche/produkte?search={q}")  # Suche im REWE-Onlineshop, {q} = Suchbegriff
-MEALIE_PUBLIC_URL = os.getenv("MEALIE_PUBLIC_URL", "").rstrip("/")  # z. B. https://raspi:9925, für Links zu Rezepten
+MEALIE_PUBLIC_URL = os.getenv("MEALIE_PUBLIC_URL", "").rstrip("/")  # fester Mealie-Link, z. B. https://raspi:9925; sonst gilt MEALIE_PUBLIC_PORT
+MEALIE_PUBLIC_PORT = os.getenv("MEALIE_PUBLIC_PORT", "")  # z. B. 9925: Link nimmt den Hostnamen, unter dem die Seite geöffnet wurde (raspi, raspi.local, ...)
 SHOPPING_FILE = Path(os.getenv("SHOPPING_FILE", "/data/shopping.json"))
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))  # optionale Überschreibungen: haltbarkeit.json, abteilungen.json, laeden.json
 
@@ -100,7 +101,7 @@ async def woche(request: Request, start: str | None = None, modus: str | None = 
         "error": error,
         "demo": use_demo,
         "bilder": bool(bilder),
-        "recipe_base": "" if (kiosk or use_demo or not MEALIE_PUBLIC_URL) else MEALIE_PUBLIC_URL + MEALIE_RECIPE_PATH,
+        "recipe_base": "" if (kiosk or use_demo or not mealie_base(request)) else mealie_base(request) + MEALIE_RECIPE_PATH,
         "prev_url": nav(first - timedelta(days=days)),
         "next_url": nav(first + timedelta(days=days)),
         "today_url": nav(None),
@@ -128,6 +129,17 @@ async def img(recipe_id: str):
         _image_cache[recipe_id] = got
     body, ctype = _image_cache[recipe_id]
     return Response(body, media_type=ctype, headers={"Cache-Control": "public, max-age=86400"})
+
+
+def mealie_base(request: Request) -> str:
+    """Basis-Adresse von Mealie für Rezeptlinks. Fest per MEALIE_PUBLIC_URL, sonst gleicher Hostname wie die aufgerufene Seite
+    (so löst auch ein Android-Gerät auf, das nur raspi.local kennt) mit Port MEALIE_PUBLIC_PORT über HTTPS."""
+    if MEALIE_PUBLIC_URL:
+        return MEALIE_PUBLIC_URL
+    host = request.url.hostname or ""
+    if not MEALIE_PUBLIC_PORT or not host:
+        return ""
+    return f"https://[{host}]:{MEALIE_PUBLIC_PORT}" if ":" in host else f"https://{host}:{MEALIE_PUBLIC_PORT}"
 
 
 def rewe_url(food: str) -> str:
