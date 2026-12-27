@@ -73,8 +73,32 @@ def labels(recipe: dict) -> set[str]:
     return out
 
 
-def _is_quick_time(text: str) -> bool:
-    mins = parse_minutes(text)
+def format_minutes(mins: int) -> str:
+    """65 -> "1 Std. 5 Min.", 35 -> "35 Min.", 120 -> "2 Std."."""
+    h, m = divmod(int(mins), 60)
+    return " ".join(x for x in (f"{h} Std." if h else "", f"{m} Min." if m else "") if x)
+
+
+def recipe_minutes(recipe: dict) -> int | None:
+    """Dauer vom Start bis zum fertigen Gericht: Gesamtzeit, sonst Vorbereitung + Kochen + Ruhen (soweit eingetragen)."""
+    total = parse_minutes(recipe.get("totalTime"))
+    if total:
+        return total
+    parts = [parse_minutes(recipe.get(k)) for k in ("prepTime", "cookTime", "performTime")]
+    summed = sum(p for p in parts if p)
+    return summed or None
+
+
+def time_text(recipe: dict) -> str:
+    """Zeit für die Übersicht, einheitlich formatiert. Nicht lesbare Angaben (z. B. "über Nacht") bleiben als Text stehen."""
+    mins = recipe_minutes(recipe)
+    if mins:
+        return format_minutes(mins)
+    return str(recipe.get("totalTime") or "").strip() if parse_minutes(recipe.get("totalTime")) is None else ""
+
+
+def _is_quick_time(recipe: dict) -> bool:
+    mins = recipe_minutes(recipe)
     return mins is not None and 0 < mins <= QUICK_MAX_MIN
 
 
@@ -144,7 +168,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
     note = (raw.get("text") or "").strip()
     if not title and not note:
         return None
-    time = str(recipe.get("totalTime") or "").strip()
+    time = time_text(recipe)
     rid = raw.get("recipeId") or recipe.get("id")
     portions = portions_text(recipe.get("recipeServings"), raw.get("recipeScale"))
     tags = labels(recipe)
@@ -159,7 +183,7 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         portions=portions,
         prep=bool(tags & PREP_TAGS),
         ndr=bool(tags & NDR_TAGS) or is_ndr_url(recipe.get("orgURL")),
-        quick=bool(rid) and (bool(tags & QUICK_TAGS) or _is_quick_time(time)),
+        quick=bool(rid) and (bool(tags & QUICK_TAGS) or _is_quick_time(recipe)),
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),
         _order=order,

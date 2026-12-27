@@ -173,3 +173,22 @@ def test_marken_auch_ueber_kategorien():
     m = {x.title: x for x in build_days(date(2026, 12, 16), 1, e, {}, date(2026, 12, 16))[0].meals}
     assert m["Gyros"].quick and not m["Gyros"].ndr
     assert m["Linsen"].ndr and m["Linsen"].prep and not m["Linsen"].quick
+
+
+def test_kochzeit_text():
+    from app.week import time_text
+    assert time_text({"totalTime": "35 Minutes"}) == "35 Min."
+    assert time_text({"totalTime": "PT1H5M"}) == "1 Std. 5 Min." and time_text({"totalTime": "120"}) == "2 Std."
+    assert time_text({"totalTime": "über Nacht"}) == "über Nacht"                      # nicht lesbar: als Text behalten
+    assert time_text({"totalTime": None, "prepTime": "10 Min.", "cookTime": "PT25M"}) == "35 Min."  # Gesamtzeit fehlt: Summe
+    assert time_text({"totalTime": "20 Min.", "prepTime": "5 Min.", "cookTime": "30 Min."}) == "20 Min."  # Gesamtzeit gewinnt
+    assert time_text({}) == "" and time_text({"totalTime": "0"}) == ""
+
+
+def test_schnell_auch_aus_einzelzeiten():
+    from datetime import date
+    from app.week import build_days
+    r = {"id": "a", "name": "A", "tags": [], "prepTime": "5 Min.", "cookTime": "10 Min."}
+    e = [{"date": "2026-12-27", "entryType": "dinner", "recipeId": "a", "recipe": r}]
+    m = build_days(date(2026, 12, 27), 1, e, {}, date(2026, 12, 27))[0].meals[0]
+    assert m.time == "15 Min." and m.quick
