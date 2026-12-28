@@ -55,3 +55,48 @@ def needs_from_recipe(cook_date: date, recipe_name: str, detail: dict, scale: fl
             )
         )
     return out
+
+
+_FRAC = {0.25: "¼", 0.5: "½", 0.75: "¾"}
+
+
+def fmt_qty(q: float) -> str:
+    """1.5 -> "1½", 0.5 -> "½", 2.0 -> "2", 0.3333 -> "0,33"."""
+    q = round(q, 2)
+    whole, frac = int(q), round(q - int(q), 2)
+    if frac == 0:
+        return str(whole)
+    if frac in _FRAC:
+        return f"{whole}{_FRAC[frac]}" if whole else _FRAC[frac]
+    return f"{q:g}".replace(".", ",")
+
+
+def ingredient_groups(detail: dict, scale: float = 1.0) -> list[dict]:
+    """Zutaten fürs Anzeigefenster: [{"title": str|None, "items": [str, ...]}], Mengen mit dem Faktor des Wochenplans.
+
+    Abschnitts-Überschriften ("Für die Soße") stehen in Mealie als title an der ersten Zutat der Gruppe."""
+    groups: list[dict] = []
+    for ing in detail.get("recipeIngredient") or []:
+        title = (ing.get("title") or "").strip() or None
+        if title or not groups:
+            groups.append({"title": title, "items": []})
+        food = ing.get("food") or {}
+        name = (food.get("name") or "").strip()
+        note = (ing.get("note") or "").strip()
+        if name:
+            parts = []
+            try:
+                q = float(ing.get("quantity") or 0)
+            except (TypeError, ValueError):
+                q = 0.0
+            if q:
+                parts.append(fmt_qty(q * scale))
+            if unit_text(ing.get("unit")):
+                parts.append(unit_text(ing.get("unit")))
+            parts.append(name)
+            text = " ".join(parts) + (f", {note}" if note else "")
+        else:
+            text = (ing.get("display") or ing.get("originalText") or note or "").strip()
+        if text:
+            groups[-1]["items"].append(text)
+    return [g for g in groups if g["items"]]

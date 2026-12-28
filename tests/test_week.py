@@ -120,7 +120,7 @@ def test_ndr_marke_per_url_und_tag():
     assert m == {"A": True, "B": True, "C": False}
 
 
-def test_add_sources_laedt_nur_fehlende_nach():
+def test_enrich_ergaenzt_link_zeiten_und_wartezeit():
     import asyncio
     from app.mealie import Mealie
     m = Mealie("http://x", "t")
@@ -130,16 +130,19 @@ def test_add_sources_laedt_nur_fehlende_nach():
         calls.append(slug)
         if slug == "kaputt":
             raise RuntimeError("boom")
-        return {"orgURL": "https://www.ndr.de/r" if slug == "ndr" else "https://chefkoch.de/r"}
+        return {"orgURL": "https://www.ndr.de/r" if slug == "ndr" else "https://chefkoch.de/r", "prepTime": "10 Min.",
+                "recipeInstructions": [{"text": "Den Teig 1 Stunde gehen lassen."}] if slug == "teig" else []}
     m.recipe = fake
-    e = [{"recipe": {"slug": "ndr", "tags": []}}, {"recipe": {"slug": "ck", "tags": []}},
-         {"recipe": {"slug": "mit", "tags": [], "orgURL": None}},        # Feld vorhanden -> kein Abruf
-         {"recipe": {"slug": "tag", "tags": [{"name": "NDR"}]}},         # Tag reicht -> kein Abruf
+    e = [{"recipe": {"slug": "ndr", "tags": []}}, {"recipe": {"slug": "teig", "tags": [], "orgURL": None, "prepTime": "5 Min."}},
          {"recipe": {"slug": "kaputt", "tags": []}}, {"title": "Notiz"}, {"recipe": {"slug": "ndr", "tags": []}}]
-    asyncio.run(m.add_sources(e))
-    assert sorted(calls) == ["ck", "kaputt", "ndr"]  # ndr nur einmal
-    assert e[0]["recipe"]["orgURL"].endswith("ndr.de/r") and e[6]["recipe"]["orgURL"].endswith("ndr.de/r")
-    assert e[4]["recipe"]["orgURL"] is None
+    asyncio.run(m.enrich(e))
+    assert sorted(calls) == ["kaputt", "ndr", "teig"]  # jedes Rezept nur einmal
+    assert e[0]["recipe"]["orgURL"].endswith("ndr.de/r") and e[4]["recipe"]["orgURL"].endswith("ndr.de/r")
+    assert e[0]["recipe"]["prepTime"] == "10 Min."  # fehlende Zeit aus dem Rezept ergänzt
+    assert e[1]["recipe"]["orgURL"] is None and e[1]["recipe"]["prepTime"] == "5 Min."  # Vorhandenes bleibt
+    assert e[1]["recipe"]["_wait"]["what"] == "Teig gehen lassen" and e[0]["recipe"]["_wait"] is None
+    assert "orgURL" not in e[2]["recipe"] and "_wait" not in e[2]["recipe"]  # Fehler: nichts ergänzt
+
 
 
 def test_parse_minutes():
@@ -192,3 +195,19 @@ def test_schnell_auch_aus_einzelzeiten():
     e = [{"date": "2026-12-27", "entryType": "dinner", "recipeId": "a", "recipe": r}]
     m = build_days(date(2026, 12, 27), 1, e, {}, date(2026, 12, 27))[0].meals[0]
     assert m.time == "15 Min." and m.quick
+
+
+def test_wartezeit_in_der_uebersicht():
+    from datetime import date
+    from app.week import build_days
+    over = {"what": "Einweichen", "label": "über Nacht", "minutes": 720, "overnight": True, "text": "Bohnen über Nacht einweichen."}
+    kurz = {"what": "Marinieren", "label": "2 Std.", "minutes": 120, "overnight": False, "text": "2 Stunden marinieren."}
+
+    def e(d, rid, name, w):
+        return {"date": d, "entryType": "dinner", "recipeId": rid, "recipeScale": 2, "recipe": {"id": rid, "name": name, "slug": rid, "tags": [], "_wait": w}}
+    days = build_days(date(2026, 12, 28), 3, [e("2026-12-29", "a", "Bohneneintopf", over), e("2026-12-30", "b", "Gyros", kurz)], {}, date(2026, 12, 28))
+    a, b = days[1].meals[0], days[2].meals[0]
+    assert a.prep and a.wait["what"] == "Einweichen"                       # über Nacht = am Vortag vorbereiten
+    assert days[0].prep_next == ["Bohneneintopf (Einweichen)"]              # Hinweis am Vortag nennt die Tätigkeit
+    assert not b.prep and b.wait["label"] == "2 Std." and days[1].prep_next == []  # kurze Wartezeit braucht keinen Vortag
+    assert b.scale == 2.0

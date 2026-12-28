@@ -131,6 +131,8 @@ class Meal:
     prep: bool = False  # Rezept trägt den Vortag-Tag
     ndr: bool = False  # Rezept trägt den NDR-Tag
     quick: bool = False  # Schnelle Küche: Tag Quick/Schnell oder Gesamtzeit <= QUICK_MAX_MIN
+    wait: dict | None = None  # erkannte Wartezeit aus dem Rezepttext: what, label, minutes, overnight, text
+    scale: float = 1.0  # Mengenfaktor des Wochenplan-Eintrags
     has_image: bool = False
     demo_image: int | None = None
     _order: int = 0
@@ -172,6 +174,9 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
     rid = raw.get("recipeId") or recipe.get("id")
     portions = portions_text(recipe.get("recipeServings"), raw.get("recipeScale"))
     tags = labels(recipe)
+    from .shopping import scale_of  # erst hier: shopping -> planner -> week würde sonst im Kreis importieren
+
+    wait = recipe.get("_wait") if rid and isinstance(recipe.get("_wait"), dict) else None
     return d, Meal(
         kind=kind,
         kind_label=label,
@@ -181,13 +186,20 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         recipe_id=str(rid) if rid else None,
         slug=(recipe.get("slug") or None) if rid else None,
         portions=portions,
-        prep=bool(tags & PREP_TAGS),
+        prep=bool(tags & PREP_TAGS) or bool(wait and wait.get("overnight")),
         ndr=bool(tags & NDR_TAGS) or is_ndr_url(recipe.get("orgURL")),
+        wait=wait,
+        scale=scale_of(raw),
         quick=bool(rid) and (bool(tags & QUICK_TAGS) or _is_quick_time(recipe)),
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),
         _order=order,
     )
+
+
+def _prep_text(m: Meal) -> str:
+    """"Linseneintopf" oder, wenn aus dem Rezepttext erkannt, "Linseneintopf (Bohnen einweichen)"."""
+    return f"{m.title} ({m.wait['what']})" if m.wait and m.wait.get("overnight") and m.wait.get("what") != "Vorbereiten" else m.title
 
 
 def build_days(start: date, count: int, entries: list[dict], shopping: dict[str, str], today: date, skip: set[str] | frozenset[str] = frozenset()) -> list[Day]:
@@ -201,7 +213,7 @@ def build_days(start: date, count: int, entries: list[dict], shopping: dict[str,
         d = start + timedelta(days=i)
         meals = sorted(by_day.get(d, []), key=lambda m: m._order)
         # Hinweis für heute: Was morgen gekocht wird, braucht Vorbereitung (nur heute und später)
-        prep_next = [] if d < today else list(dict.fromkeys(m.title for m in by_day.get(d + timedelta(days=1), []) if m.prep))
+        prep_next = [] if d < today else list(dict.fromkeys(_prep_text(m) for m in by_day.get(d + timedelta(days=1), []) if m.prep))
         days.append(
             Day(
                 date=d,

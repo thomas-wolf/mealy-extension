@@ -22,6 +22,13 @@ _DINNERS = [
 ]
 
 
+# Erkannte Wartezeiten (so liefert sie Mealie.enrich aus dem Rezepttext)
+_DEMO_WAITS = {
+    10: {"what": "Teig gehen lassen", "label": "1 Std.", "minutes": 60, "overnight": False, "text": "Den Teig abdecken und 1 Stunde gehen lassen."},
+    6: {"what": "Einweichen", "label": "über Nacht", "minutes": 720, "overnight": True, "text": "Die Linsen über Nacht in Wasser einweichen."},
+}
+
+
 def demo_entries(start: date, count: int) -> list[dict]:
     out = []
     for i in range(count):
@@ -40,7 +47,8 @@ def demo_entries(start: date, count: int) -> list[dict]:
                 "recipeId": f"demo-{i}",
                 "recipe": {"id": f"demo-{i}", "name": title, "totalTime": time, "image": "demo",
                            "tags": ([{"name": "Vorbereitung am Vortag"}] if i == 2 else []) + ([{"name": "NDR Ernährungsdocs"}] if i == 1 else []) + ([{"name": "Schnell"}] if i == 5 else []),
-                           **({"orgURL": "https://www.ndr.de/ratgeber/gesundheit/rezept-demo,rezept1.html"} if i == 4 else {})},
+                           **({"orgURL": "https://www.ndr.de/ratgeber/gesundheit/rezept-demo,rezept1.html"} if i == 4 else {}),
+                           **({"_wait": _DEMO_WAITS[i]} if i in _DEMO_WAITS else {})},
                 "_demo_image": i,
             }
         )

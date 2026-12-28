@@ -49,26 +49,31 @@ class Mealie:
         self._recipes[slug] = (time.monotonic(), data)
         return data
 
-    async def add_sources(self, entries: list[dict]) -> None:
-        """Ergänzt den Original-Link (orgURL), falls die Mealplan-Antwort ihn nicht mitliefert.
+    async def enrich(self, entries: list[dict]) -> None:
+        """Ergänzt die Rezepte im Wochenplan um Angaben, die nur die Rezeptdetails haben.
 
-        Nur für Rezepte ohne NDR-Tag und ohne orgURL-Feld; Rezepte sind 5 Minuten zwischengespeichert.
-        Fehler beim Nachladen sind egal: Dann fehlt nur die NDR-Marke.
-        """
-        from .week import NDR_TAGS, labels
+        Pro Rezept ein Abruf (5 Minuten zwischengespeichert): Original-Link (orgURL), Zeiten, falls die Wochenplan-Antwort
+        sie nicht mitliefert, und die erkannte Wartezeit aus den Zubereitungsschritten (_wait). Fehler beim Nachladen sind
+        egal: Dann fehlen nur diese Zusatzangaben, die Seite läuft weiter."""
+        from .waiting import best_wait
 
-        def todo(e: dict) -> bool:
-            rec = e.get("recipe")
-            if not isinstance(rec, dict) or not rec.get("slug") or "orgURL" in rec:
-                return False
-            return not (labels(rec) & NDR_TAGS)
-
-        pending = [e for e in entries if todo(e)]
-        slugs = list(dict.fromkeys(e["recipe"]["slug"] for e in pending))
+        slugs = list(dict.fromkeys(
+            e["recipe"]["slug"] for e in entries if isinstance(e.get("recipe"), dict) and e["recipe"].get("slug")
+        ))
         results = await asyncio.gather(*(self.recipe(sl) for sl in slugs), return_exceptions=True)
-        urls = {sl: (r.get("orgURL") if isinstance(r, dict) else None) for sl, r in zip(slugs, results)}
-        for e in pending:
-            e["recipe"]["orgURL"] = urls.get(e["recipe"]["slug"])
+        details = {sl: r for sl, r in zip(slugs, results) if isinstance(r, dict)}
+        waits = {sl: best_wait(d) for sl, d in details.items()}
+        for e in entries:
+            rec = e.get("recipe")
+            d = details.get(rec.get("slug")) if isinstance(rec, dict) else None
+            if d is None:
+                continue
+            if "orgURL" not in rec:
+                rec["orgURL"] = d.get("orgURL")
+            for k in ("totalTime", "prepTime", "cookTime", "performTime"):
+                if not rec.get(k) and d.get(k):
+                    rec[k] = d[k]
+            rec["_wait"] = waits.get(rec["slug"])
 
     async def image(self, recipe_id: str) -> tuple[bytes, str] | None:
         try:
