@@ -132,7 +132,6 @@ class Meal:
     ndr: bool = False  # Rezept trägt den NDR-Tag
     quick: bool = False  # Schnelle Küche: Tag Quick/Schnell oder Gesamtzeit <= QUICK_MAX_MIN
     wait: dict | None = None  # erkannte Wartezeit aus dem Rezepttext: what, label, minutes, overnight, text
-    scale: float = 1.0  # Mengenfaktor des Wochenplan-Eintrags
     has_image: bool = False
     demo_image: int | None = None
     _order: int = 0
@@ -174,8 +173,6 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
     rid = raw.get("recipeId") or recipe.get("id")
     portions = portions_text(recipe.get("recipeServings"), raw.get("recipeScale"))
     tags = labels(recipe)
-    from .shopping import scale_of  # erst hier: shopping -> planner -> week würde sonst im Kreis importieren
-
     wait = recipe.get("_wait") if rid and isinstance(recipe.get("_wait"), dict) else None
     return d, Meal(
         kind=kind,
@@ -189,7 +186,6 @@ def parse_entry(raw: dict) -> tuple[date, Meal] | None:
         prep=bool(tags & PREP_TAGS) or bool(wait and wait.get("overnight")),
         ndr=bool(tags & NDR_TAGS) or is_ndr_url(recipe.get("orgURL")),
         wait=wait,
-        scale=scale_of(raw),
         quick=bool(rid) and (bool(tags & QUICK_TAGS) or _is_quick_time(recipe)),
         has_image=bool(rid and recipe.get("image")),
         demo_image=raw.get("_demo_image"),

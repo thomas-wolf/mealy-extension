@@ -79,17 +79,3 @@ def test_week_shows_portions(monkeypatch, tmp_path):
 
     monkeypatch.setattr(main.mealie, "mealplan", plan)
     assert "4 Portionen" in TestClient(main.app).get("/woche?start=2026-12-07").text
-
-
-def test_zutatengruppen_skaliert_mit_ueberschriften():
-    from app.shopping import fmt_qty, ingredient_groups
-    assert [fmt_qty(x) for x in (2, 1.5, 0.5, 0.25, 1.25, 0.3333)] == ["2", "1½", "½", "¼", "1¼", "0,33"]
-    detail = {"recipeIngredient": [
-        {"quantity": 200, "unit": {"abbreviation": "g"}, "food": {"name": "Mehl"}, "note": "gesiebt", "title": "Teig"},
-        {"quantity": 1, "unit": None, "food": {"name": "Ei"}, "note": ""},
-        {"quantity": 0, "unit": None, "food": None, "note": "", "display": "1 Handvoll Kräuter", "title": "Soße"},
-        {"quantity": 0, "unit": None, "food": None, "note": "", "display": ""},
-    ]}
-    g = ingredient_groups(detail, 1.5)
-    assert g == [{"title": "Teig", "items": ["300 g Mehl, gesiebt", "1½ Ei"]}, {"title": "Soße", "items": ["1 Handvoll Kräuter"]}]
-    assert ingredient_groups({}) == [] and ingredient_groups({"recipeIngredient": [{"food": {"name": "Salz"}}]}) == [{"title": None, "items": ["Salz"]}]

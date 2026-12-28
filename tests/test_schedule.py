@@ -149,7 +149,7 @@ def test_recipe_links_and_menu_distinguished(tmp_path, monkeypatch):
     page = c.get("/woche?start=2026-12-07").text
     assert page.count('href="https://raspi:9925/g/home/r/schinkennudeln"') == 2  # Bild und Name
     assert 'target="_blank"' in page and 'rel="noopener"' in page
-    assert 'e.target.closest("a, button")' in page  # Linkklick öffnet nicht das Einkaufsmenü
+    assert 'e.target.closest("a")' in page  # Linkklick öffnet nicht das Einkaufsmenü
     assert "raspi:9925" not in c.get("/woche?start=2026-12-07&kiosk=1").text  # Kiosk: keine Links
     monkeypatch.setattr(main, "MEALIE_PUBLIC_URL", "")
     assert "/g/home/r/" not in c.get("/woche?start=2026-12-07").text  # ohne URL keine Links
@@ -239,14 +239,6 @@ async def _noop():
     return None
 
 
-def test_zutaten_endpunkt_und_fenster():
-    c = TestClient(main.app)
-    d = c.get("/api/zutaten?demo=1&name=Bayerische Schinkennudeln&scale=2").json()
-    assert d["title"] == "Bayerische Schinkennudeln" and d["groups"] and d["portions"] == ""  # Demo-Rezept ohne Portionsangabe
-    assert c.get("/api/zutaten?demo=1&name=Unbekannt").status_code == 404
-    assert c.get("/api/zutaten?slug=../../x").status_code == 400
-    page = c.get(f"/woche?demo=1&start={date.today().isoformat()}").text
-    assert 'class="time-btn"' in page and 'data-demo="1"' in page and 'id="zutaten"' in page
-    assert "Wartezeit: " in page or "Am Vortag vorbereiten" in page
-    kiosk = c.get(f"/woche?demo=1&kiosk=1&start={date.today().isoformat()}").text
-    assert "time-btn" not in kiosk and 'id="zutaten"' not in kiosk and "data-title" not in kiosk
+def test_wochenansicht_zeigt_wartezeit():
+    page = TestClient(main.app).get(f"/woche?demo=1&start={date.today().isoformat()}").text
+    assert "Wartezeit: " in page or "Am Vortag vorbereiten: " in page

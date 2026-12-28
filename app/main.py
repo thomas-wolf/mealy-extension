@@ -4,11 +4,10 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.concurrency import run_in_threadpool
@@ -130,40 +129,6 @@ async def img(recipe_id: str):
         _image_cache[recipe_id] = got
     body, ctype = _image_cache[recipe_id]
     return Response(body, media_type=ctype, headers={"Cache-Control": "public, max-age=86400"})
-
-
-def _portions_label(servings, scale: float) -> str:
-    try:
-        total = round(float(servings or 0) * scale * 2) / 2
-    except (TypeError, ValueError):
-        return ""
-    return f"{shopping.fmt_qty(total)} Portion" + ("" if total == 1 else "en") if total > 0 else ""
-
-
-@app.get("/api/zutaten")
-async def api_zutaten(slug: str = "", scale: float = 1.0, is_demo: int = Query(0, alias="demo"), name: str = ""):
-    """Zutaten und erkannte Wartezeiten eines Rezepts für das Fenster in der Wochenansicht."""
-    from .waiting import find_waits, steps_of
-
-    scale = min(max(scale, 0.1), 50.0)
-    if is_demo:
-        detail, title = demo.demo_detail(name), name
-        if not detail.get("recipeIngredient"):
-            raise HTTPException(404, "Rezept unbekannt")
-    else:
-        if not re.fullmatch(r"[\w\-]+", slug):
-            raise HTTPException(400, "Ungültiger Rezeptname")
-        try:
-            detail = await mealie.recipe(slug)
-        except MealieError as e:
-            raise HTTPException(502, str(e))
-        title = detail.get("name") or slug
-    return {
-        "title": title,
-        "portions": _portions_label(detail.get("recipeServings"), scale),
-        "groups": shopping.ingredient_groups(detail, scale),
-        "waits": [{"what": w.what, "label": w.label, "text": w.text} for w in find_waits(steps_of(detail))[:3]],
-    }
 
 
 def mealie_base(request: Request) -> str:

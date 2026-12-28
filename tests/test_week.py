@@ -210,4 +210,3 @@ def test_wartezeit_in_der_uebersicht():
     assert a.prep and a.wait["what"] == "Einweichen"                       # über Nacht = am Vortag vorbereiten
     assert days[0].prep_next == ["Bohneneintopf (Einweichen)"]              # Hinweis am Vortag nennt die Tätigkeit
     assert not b.prep and b.wait["label"] == "2 Std." and days[1].prep_next == []  # kurze Wartezeit braucht keinen Vortag
-    assert b.scale == 2.0
